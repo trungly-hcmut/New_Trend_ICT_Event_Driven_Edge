@@ -1,0 +1,13 @@
+{
+  "generatedAt": "2026-12-06T06:16:23.290Z",
+  "seed": 42,
+  "total": 543,
+  "matched": 543,
+  "mismatches": [],
+  "decisionCounts": {
+    "allow": 200,
+    "flag": 121,
+    "block": 222
+  },
+  "pass": true
+}
