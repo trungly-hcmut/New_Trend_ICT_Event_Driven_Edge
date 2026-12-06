@@ -1,0 +1,44 @@
+{
+  "generatedAt": "2026-12-06T07:10:42.756Z",
+  "target": "https://tx-alert.edge-clickstream-demo.workers.dev",
+  "runId": "ic-mxbi31a1",
+  "totalRequests": 300,
+  "errors": 0,
+  "inlineOn": {
+    "n": 150,
+    "median": 506,
+    "medianCi": [
+      504,
+      511
+    ],
+    "p95": 626.75,
+    "p95Ci": [
+      561.1,
+      677.37
+    ],
+    "mean": 526.35
+  },
+  "inlineOff": {
+    "n": 150,
+    "median": 206,
+    "medianCi": [
+      205,
+      208
+    ],
+    "p95": 286.55,
+    "p95Ci": [
+      278,
+      319.55
+    ],
+    "mean": 219.25
+  },
+  "deltaP50Ms": 300,
+  "deltaP95Ms": 340.2,
+  "decisionsOn": {
+    "degraded": 116,
+    "allow": 34
+  },
+  "decisionsOff": {
+    "skipped": 150
+  }
+}
