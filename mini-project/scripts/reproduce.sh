@@ -14,6 +14,7 @@ SEEDS="${SEEDS:-42 43 44}"
 ACCOUNTS="${ACCOUNTS:-40}"
 DURATION="${DURATION:-300}"
 WARMUP="${WARMUP:-120}"
+ACC_PREFIX="${ACC_PREFIX:-}"
 
 while [[ $# -gt 0 ]]; do
   case "$1" in
@@ -23,6 +24,7 @@ while [[ $# -gt 0 ]]; do
     --accounts) ACCOUNTS="$2"; shift 2 ;;
     --duration) DURATION="$2"; shift 2 ;;
     --warmup) WARMUP="$2"; shift 2 ;;
+    --acc-prefix) ACC_PREFIX="$2"; shift 2 ;;
     *) echo "Unknown argument: $1" >&2; exit 2 ;;
   esac
 done
@@ -89,14 +91,19 @@ for SEED in $SEEDS; do
   echo ">>> Seed $SEED: starting simulator (mixed)"
   echo "============================================================"
   SIM_LOG="eval/out/sim-seed-${SEED}.log"
-  node simulator/sim.js \
-    --target "$TARGET" \
-    --scenario mixed \
-    --seed "$SEED" \
-    --accounts "$ACCOUNTS" \
-    --duration "$DURATION" \
-    --warmup "$WARMUP" \
-    --out runs | tee "$SIM_LOG"
+  SIM_ARGS=(
+    --target "$TARGET"
+    --scenario mixed
+    --seed "$SEED"
+    --accounts "$ACCOUNTS"
+    --duration "$DURATION"
+    --warmup "$WARMUP"
+    --out runs
+  )
+  if [[ -n "$ACC_PREFIX" ]]; then
+    SIM_ARGS+=(--acc-prefix "$ACC_PREFIX")
+  fi
+  node simulator/sim.js "${SIM_ARGS[@]}" | tee "$SIM_LOG"
 
   RUN_DIR="$(grep -oE 'runs/r-[0-9]{8}-[0-9]{4}-'"$SEED" "$SIM_LOG" | tail -n 1)"
   if [[ -z "$RUN_DIR" || ! -d "$RUN_DIR" ]]; then
@@ -104,6 +111,31 @@ for SEED in $SEEDS; do
     exit 1
   fi
   RUN_ID="$(basename "$RUN_DIR")"
+
+  # Kiểm tra tính hợp lệ của lượt chạy: không được có khoảng trống > 30 s giữa hai sentAt liên tiếp (tránh lỗi máy ngủ).
+  node -e '
+    const fs = require("fs");
+    const rows = fs.readFileSync(process.argv[1], "utf8").trim().split("\n").filter(Boolean).map(JSON.parse);
+    rows.sort((a, b) => a.sentAt - b.sentAt);
+    let maxGap = 0;
+    for (let i = 1; i < rows.length; i++) {
+      const gap = rows[i].sentAt - rows[i - 1].sentAt;
+      if (gap > maxGap) maxGap = gap;
+    }
+    const direct = rows.filter(r => r.via === "direct").length;
+    const degraded = rows.filter(r => r.decision === "degraded").length;
+    const errs = rows.filter(r => r.status !== 200).length;
+    console.log(`[validate] n=${rows.length} maxGapMs=${maxGap} degraded=${degraded} direct=${direct} errors=${errs}`);
+    if (maxGap > 30000) {
+      console.error(`INVALID RUN: consecutive sentAt gap ${(maxGap / 1000).toFixed(1)}s > 30s (possible sleep/stall)`);
+      process.exit(1);
+    }
+    if (direct > 0) {
+      console.error(`INVALID RUN: ${direct} transactions fell back to via=direct (Queue quota exceeded or error)`);
+      process.exit(1);
+    }
+  ' "$RUN_DIR/client.jsonl"
+
   SIM_END_MS="$(node -e 'const fs=require("fs"); console.log(JSON.parse(fs.readFileSync(process.argv[1],"utf8")).finishedAt);' "$RUN_DIR/meta.json")"
   echo ">>> Seed $SEED finished: runId=$RUN_ID finishedAt=$SIM_END_MS"
 

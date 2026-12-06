@@ -45,6 +45,7 @@ export function parseCli(argv = process.argv.slice(2)) {
       site: { type: "string", default: "edge" },
       "dry-run": { type: "boolean", default: false },
       out: { type: "string", default: "runs" },
+      "acc-prefix": { type: "string", default: "" },
     },
     strict: true,
   });
@@ -67,6 +68,7 @@ export function parseCli(argv = process.argv.slice(2)) {
     site,
     dryRun: Boolean(values["dry-run"]),
     out: values.out,
+    accPrefix: values["acc-prefix"] ?? "",
   };
 
   if (!Number.isInteger(cfg.seed) || cfg.seed < 0) throw new Error("Invalid --seed");
@@ -80,7 +82,7 @@ export function parseCli(argv = process.argv.slice(2)) {
 // Sinh hồ sơ tài khoản, warmup, kịch bản gian lận/bẫy và luồng bình thường.
 export function buildSchedule(cfg) {
   const rng = createRng(cfg.seed);
-  const accounts = generateAccounts(rng, { count: cfg.accounts, seed: cfg.seed });
+  const accounts = generateAccounts(rng, { count: cfg.accounts, seed: cfg.seed, accPrefix: cfg.accPrefix ?? "" });
   const { events: warmupEvents, lastWarmupByAcc } = generateWarmup(rng, accounts, cfg.warmup);
   const { events: scenarioEvents, quietWindows } = generateScenarios(rng, accounts, {
     scenario: cfg.scenario,

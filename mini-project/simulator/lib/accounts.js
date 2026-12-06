@@ -7,10 +7,11 @@ export function clampAmount(v) {
   return Math.min(MAX_TX_AMOUNT, Math.max(MIN_TX_AMOUNT, rounded));
 }
 
-export function generateAccounts(rng, { count, seed }) {
+export function generateAccounts(rng, { count, seed, accPrefix = "" }) {
   const accounts = [];
+  const ns = accPrefix ? `${accPrefix}r${seed}` : `r${seed}`;
   for (let i = 1; i <= count; i++) {
-    const accountId = `r${seed}-acc-${String(i).padStart(3, "0")}`;
+    const accountId = `${ns}-acc-${String(i).padStart(3, "0")}`;
     // Trung vị số tiền theo lognormal, kẹp trong [50k, 2tr]
     const rawMedian = Math.exp(rng.normal(Math.log(300_000), 0.75));
     const medianAmount = Math.round(Math.min(2_000_000, Math.max(50_000, rawMedian)) / 1000) * 1000;
