@@ -56,7 +56,7 @@ async function main() {
     sentAt: Date.now(),
   }));
 
-  // Khởi tạo DO trống (txCount=0) trước khi bắn 20 request song song để tránh cold-start DO > DO_TIMEOUT_MS=300ms.
+  // Khởi tạo DO trống (txCount=0) trước khi bắn 20 request song song để tránh nhiễu cold-start DO (DO_TIMEOUT_MS=2000ms).
   await getState(target, key, accountId);
   console.log(`Sending 20 concurrent POST /tx for ${accountId} -> ${target}`);
   const burstRes = await Promise.all(txs.map((tx) => sendTx(target, tx)));

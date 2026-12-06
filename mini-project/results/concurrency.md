@@ -1,7 +1,7 @@
 # Kết quả kiểm thử đồng thời và chống trùng (Durable Object)
 
-- **Target:** `https://tx-alert.edge-clickstream-demo.workers.dev` · **Tài khoản thử:** `cc-1796540904919` · **Ngày:** 2026-12-06
-- **Phân bố quyết định trong 20 request song song:** `{"allow":5,"block":13,"flag":2}`
+- **Target:** `https://tx-alert.buiminhhien001.workers.dev` · **Tài khoản thử:** `cc-1796549786251` · **Ngày:** 2026-12-06
+- **Phân bố quyết định trong 20 request song song:** `{"block":13,"allow":5,"flag":2}`
 - **Bộ nhớ chống trùng (`seen`) sau lượt thử:** 20 giao dịch
 
 | Kiểm tra | Kỳ vọng | Thực tế | Kết quả |
