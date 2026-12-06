@@ -4,12 +4,14 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { DEFAULT_CONFIG, compareTx, emptyState, update } from "../src/shared/rules/index.js";
 import { assess } from "../src/shared/assess.js";
+import { loadModel } from "../src/shared/model/index.js";
 import { checkTx } from "../src/durable/core.js";
 import { buildStateFromRows } from "../src/pipeline/state.js";
 import { replay } from "../src/batch/replay.js";
 import { memoryStorage, randomTxs } from "./helpers.js";
 
 const cfg = DEFAULT_CONFIG;
+const model = loadModel({});
 const key = (txId, hits) => hits.map((h) => `${txId}|${h.rule}`);
 
 // Mô phỏng đúng ba câu SQL trong historyStmts trên một mảng dòng.
@@ -36,11 +38,11 @@ for (const seed of [1, 2, 3]) {
     const edge = [];
     for (const t of txs) {
       if (!storages.has(t.accountId)) storages.set(t.accountId, memoryStorage());
-      const r = await checkTx(storages.get(t.accountId), t, cfg, null);
+      const r = await checkTx(storages.get(t.accountId), t, cfg, model);
       edge.push(...key(t.txId, r.hits));
     }
-    const stream = txs.flatMap((t) => key(t.txId, assess(historyFromRows(rows, t.accountId, t.ts, t.txId), t, cfg).hits));
-    const batch = replay(rows, cfg).flatMap(({ row, hits }) => key(row.tx_id, hits));
+    const stream = txs.flatMap((t) => key(t.txId, assess(historyFromRows(rows, t.accountId, t.ts, t.txId), t, cfg, model).hits));
+    const batch = replay(rows, cfg, {}, model).flatMap(({ row, hits }) => key(row.tx_id, hits));
 
     assert.ok(edge.length > 10, "dữ liệu thử phải sinh đủ hit");
     assert.deepEqual(stream, edge);
