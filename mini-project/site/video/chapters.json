@@ -1,0 +1,59 @@
+{
+  "durationSec": 229,
+  "chapters": [
+    {
+      "id": "01-intro",
+      "title": "Mở đầu",
+      "startSec": 0,
+      "timecode": "00:00"
+    },
+    {
+      "id": "02-arch",
+      "title": "Kiến trúc 3 tầng",
+      "startSec": 18.85,
+      "timecode": "00:18"
+    },
+    {
+      "id": "03-normal",
+      "title": "Giao dịch bình thường",
+      "startSec": 51.93,
+      "timecode": "00:51"
+    },
+    {
+      "id": "04-burst",
+      "title": "Giao dịch dồn dập",
+      "startSec": 82.97,
+      "timecode": "01:22"
+    },
+    {
+      "id": "05-takeover",
+      "title": "Chiếm đoạt tài khoản",
+      "startSec": 101.51,
+      "timecode": "01:41"
+    },
+    {
+      "id": "06-tiers",
+      "title": "So sánh 3 tầng",
+      "startSec": 127.99,
+      "timecode": "02:07"
+    },
+    {
+      "id": "07-ml",
+      "title": "Mô hình ML (card testing)",
+      "startSec": 156.44,
+      "timecode": "02:36"
+    },
+    {
+      "id": "08-results",
+      "title": "Kết quả thực nghiệm",
+      "startSec": 183,
+      "timecode": "03:02"
+    },
+    {
+      "id": "09-outro",
+      "title": "Tổng kết",
+      "startSec": 211.49,
+      "timecode": "03:31"
+    }
+  ]
+}
