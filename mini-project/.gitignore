@@ -1,0 +1,8 @@
+node_modules/
+.wrangler/
+.dev.vars
+runs/
+eval/out/
+video/out/
+video/tts/
+_local/

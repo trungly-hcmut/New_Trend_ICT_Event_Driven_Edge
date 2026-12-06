@@ -1,0 +1,16 @@
+{
+  "name": "tx-alert",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "wrangler dev --test-scheduled",
+    "deploy": "wrangler deploy",
+    "tail": "wrangler tail --format pretty",
+    "test": "node --test test/*.test.js",
+    "db:reset:local": "wrangler d1 execute tx-alert-db --local --file=schema.sql",
+    "db:reset:remote": "wrangler d1 execute tx-alert-db --remote --file=schema.sql"
+  },
+  "devDependencies": {
+    "wrangler": "^4.0.0"
+  }
+}

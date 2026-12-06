@@ -1,0 +1,781 @@
+[
+ {
+  "name": "empty state allows",
+  "state": {
+   "v": 1,
+   "recent": [],
+   "devices": [],
+   "txCount": 0
+  },
+  "tx": {
+   "txId": "case:001",
+   "amount": 200000,
+   "deviceId": "d1",
+   "ts": 1800000000000
+  },
+  "expectHits": [],
+  "expectDecision": "allow"
+ },
+ {
+  "name": "velocity: 4 in window + current = 5, not > 5",
+  "state": {
+   "v": 1,
+   "recent": [
+    {
+     "ts": 1799999996000,
+     "amount": 200000,
+     "deviceId": "d1"
+    },
+    {
+     "ts": 1799999997000,
+     "amount": 200000,
+     "deviceId": "d1"
+    },
+    {
+     "ts": 1799999998000,
+     "amount": 200000,
+     "deviceId": "d1"
+    },
+    {
+     "ts": 1799999999000,
+     "amount": 200000,
+     "deviceId": "d1"
+    }
+   ],
+   "devices": [
+    "d1"
+   ],
+   "txCount": 4
+  },
+  "tx": {
+   "txId": "case:002",
+   "amount": 200000,
+   "deviceId": "d1",
+   "ts": 1800000000000
+  },
+  "expectHits": [],
+  "expectDecision": "allow"
+ },
+ {
+  "name": "velocity: 5 in window + current = 6 hits",
+  "state": {
+   "v": 1,
+   "recent": [
+    {
+     "ts": 1799999995000,
+     "amount": 200000,
+     "deviceId": "d1"
+    },
+    {
+     "ts": 1799999996000,
+     "amount": 200000,
+     "deviceId": "d1"
+    },
+    {
+     "ts": 1799999997000,
+     "amount": 200000,
+     "deviceId": "d1"
+    },
+    {
+     "ts": 1799999998000,
+     "amount": 200000,
+     "deviceId": "d1"
+    },
+    {
+     "ts": 1799999999000,
+     "amount": 200000,
+     "deviceId": "d1"
+    }
+   ],
+   "devices": [
+    "d1"
+   ],
+   "txCount": 5
+  },
+  "tx": {
+   "txId": "case:003",
+   "amount": 200000,
+   "deviceId": "d1",
+   "ts": 1800000000000
+  },
+  "expectHits": [
+   "velocity"
+  ],
+  "expectDecision": "flag"
+ },
+ {
+  "name": "velocity: old tx exactly at window edge is excluded",
+  "state": {
+   "v": 1,
+   "recent": [
+    {
+     "ts": 1799999940000,
+     "amount": 200000,
+     "deviceId": "d1"
+    },
+    {
+     "ts": 1799999996000,
+     "amount": 200000,
+     "deviceId": "d1"
+    },
+    {
+     "ts": 1799999997000,
+     "amount": 200000,
+     "deviceId": "d1"
+    },
+    {
+     "ts": 1799999998000,
+     "amount": 200000,
+     "deviceId": "d1"
+    },
+    {
+     "ts": 1799999999000,
+     "amount": 200000,
+     "deviceId": "d1"
+    }
+   ],
+   "devices": [
+    "d1"
+   ],
+   "txCount": 5
+  },
+  "tx": {
+   "txId": "case:004",
+   "amount": 200000,
+   "deviceId": "d1",
+   "ts": 1800000000000
+  },
+  "expectHits": [],
+  "expectDecision": "allow"
+ },
+ {
+  "name": "velocity: tx 1 ms inside window is counted",
+  "state": {
+   "v": 1,
+   "recent": [
+    {
+     "ts": 1799999940001,
+     "amount": 200000,
+     "deviceId": "d1"
+    },
+    {
+     "ts": 1799999996000,
+     "amount": 200000,
+     "deviceId": "d1"
+    },
+    {
+     "ts": 1799999997000,
+     "amount": 200000,
+     "deviceId": "d1"
+    },
+    {
+     "ts": 1799999998000,
+     "amount": 200000,
+     "deviceId": "d1"
+    },
+    {
+     "ts": 1799999999000,
+     "amount": 200000,
+     "deviceId": "d1"
+    }
+   ],
+   "devices": [
+    "d1"
+   ],
+   "txCount": 5
+  },
+  "tx": {
+   "txId": "case:005",
+   "amount": 200000,
+   "deviceId": "d1",
+   "ts": 1800000000000
+  },
+  "expectHits": [
+   "velocity"
+  ],
+  "expectDecision": "flag"
+ },
+ {
+  "name": "spike: 4 history is not enough",
+  "state": {
+   "v": 1,
+   "recent": [
+    {
+     "ts": 1799997600000,
+     "amount": 200000,
+     "deviceId": "d1"
+    },
+    {
+     "ts": 1799998200000,
+     "amount": 200000,
+     "deviceId": "d1"
+    },
+    {
+     "ts": 1799998800000,
+     "amount": 200000,
+     "deviceId": "d1"
+    },
+    {
+     "ts": 1799999400000,
+     "amount": 200000,
+     "deviceId": "d1"
+    }
+   ],
+   "devices": [
+    "d1"
+   ],
+   "txCount": 4
+  },
+  "tx": {
+   "txId": "case:006",
+   "amount": 5000000,
+   "deviceId": "d1",
+   "ts": 1800000000000
+  },
+  "expectHits": [],
+  "expectDecision": "allow"
+ },
+ {
+  "name": "spike: 5 history, 25x median hits",
+  "state": {
+   "v": 1,
+   "recent": [
+    {
+     "ts": 1799997000000,
+     "amount": 200000,
+     "deviceId": "d1"
+    },
+    {
+     "ts": 1799997600000,
+     "amount": 200000,
+     "deviceId": "d1"
+    },
+    {
+     "ts": 1799998200000,
+     "amount": 200000,
+     "deviceId": "d1"
+    },
+    {
+     "ts": 1799998800000,
+     "amount": 200000,
+     "deviceId": "d1"
+    },
+    {
+     "ts": 1799999400000,
+     "amount": 200000,
+     "deviceId": "d1"
+    }
+   ],
+   "devices": [
+    "d1"
+   ],
+   "txCount": 5
+  },
+  "tx": {
+   "txId": "case:007",
+   "amount": 5000000,
+   "deviceId": "d1",
+   "ts": 1800000000000
+  },
+  "expectHits": [
+   "amount_spike"
+  ],
+  "expectDecision": "flag"
+ },
+ {
+  "name": "spike: exactly 5x median and >= 2M hits",
+  "state": {
+   "v": 1,
+   "recent": [
+    {
+     "ts": 1799997000000,
+     "amount": 400000,
+     "deviceId": "d1"
+    },
+    {
+     "ts": 1799997600000,
+     "amount": 400000,
+     "deviceId": "d1"
+    },
+    {
+     "ts": 1799998200000,
+     "amount": 400000,
+     "deviceId": "d1"
+    },
+    {
+     "ts": 1799998800000,
+     "amount": 400000,
+     "deviceId": "d1"
+    },
+    {
+     "ts": 1799999400000,
+     "amount": 400000,
+     "deviceId": "d1"
+    }
+   ],
+   "devices": [
+    "d1"
+   ],
+   "txCount": 5
+  },
+  "tx": {
+   "txId": "case:008",
+   "amount": 2000000,
+   "deviceId": "d1",
+   "ts": 1800000000000
+  },
+  "expectHits": [
+   "amount_spike"
+  ],
+  "expectDecision": "flag"
+ },
+ {
+  "name": "spike: just below 5x median",
+  "state": {
+   "v": 1,
+   "recent": [
+    {
+     "ts": 1799997000000,
+     "amount": 400000,
+     "deviceId": "d1"
+    },
+    {
+     "ts": 1799997600000,
+     "amount": 400000,
+     "deviceId": "d1"
+    },
+    {
+     "ts": 1799998200000,
+     "amount": 400000,
+     "deviceId": "d1"
+    },
+    {
+     "ts": 1799998800000,
+     "amount": 400000,
+     "deviceId": "d1"
+    },
+    {
+     "ts": 1799999400000,
+     "amount": 400000,
+     "deviceId": "d1"
+    }
+   ],
+   "devices": [
+    "d1"
+   ],
+   "txCount": 5
+  },
+  "tx": {
+   "txId": "case:009",
+   "amount": 1999999,
+   "deviceId": "d1",
+   "ts": 1800000000000
+  },
+  "expectHits": [],
+  "expectDecision": "allow"
+ },
+ {
+  "name": "spike: 10x median but below 2M minimum",
+  "state": {
+   "v": 1,
+   "recent": [
+    {
+     "ts": 1799996400000,
+     "amount": 100000,
+     "deviceId": "d1"
+    },
+    {
+     "ts": 1799997000000,
+     "amount": 100000,
+     "deviceId": "d1"
+    },
+    {
+     "ts": 1799997600000,
+     "amount": 100000,
+     "deviceId": "d1"
+    },
+    {
+     "ts": 1799998200000,
+     "amount": 100000,
+     "deviceId": "d1"
+    },
+    {
+     "ts": 1799998800000,
+     "amount": 100000,
+     "deviceId": "d1"
+    },
+    {
+     "ts": 1799999400000,
+     "amount": 100000,
+     "deviceId": "d1"
+    }
+   ],
+   "devices": [
+    "d1"
+   ],
+   "txCount": 6
+  },
+  "tx": {
+   "txId": "case:010",
+   "amount": 1000000,
+   "deviceId": "d1",
+   "ts": 1800000000000
+  },
+  "expectHits": [],
+  "expectDecision": "allow"
+ },
+ {
+  "name": "spike: even-length median is the average of the two middle values",
+  "state": {
+   "v": 1,
+   "recent": [
+    {
+     "ts": 1799996400000,
+     "amount": 200000,
+     "deviceId": "d1"
+    },
+    {
+     "ts": 1799997000000,
+     "amount": 600000,
+     "deviceId": "d1"
+    },
+    {
+     "ts": 1799997600000,
+     "amount": 200000,
+     "deviceId": "d1"
+    },
+    {
+     "ts": 1799998200000,
+     "amount": 600000,
+     "deviceId": "d1"
+    },
+    {
+     "ts": 1799998800000,
+     "amount": 200000,
+     "deviceId": "d1"
+    },
+    {
+     "ts": 1799999400000,
+     "amount": 600000,
+     "deviceId": "d1"
+    }
+   ],
+   "devices": [
+    "d1"
+   ],
+   "txCount": 6
+  },
+  "tx": {
+   "txId": "case:011",
+   "amount": 2500000,
+   "deviceId": "d1",
+   "ts": 1800000000000
+  },
+  "expectHits": [
+   "amount_spike"
+  ],
+  "expectDecision": "flag"
+ },
+ {
+  "name": "new_device: 2 history is not enough",
+  "state": {
+   "v": 1,
+   "recent": [
+    {
+     "ts": 1799998800000,
+     "amount": 200000,
+     "deviceId": "d1"
+    },
+    {
+     "ts": 1799999400000,
+     "amount": 200000,
+     "deviceId": "d1"
+    }
+   ],
+   "devices": [
+    "d1"
+   ],
+   "txCount": 2
+  },
+  "tx": {
+   "txId": "case:012",
+   "amount": 200000,
+   "deviceId": "d9",
+   "ts": 1800000000000
+  },
+  "expectHits": [],
+  "expectDecision": "allow"
+ },
+ {
+  "name": "new_device: 3 history with unknown device hits",
+  "state": {
+   "v": 1,
+   "recent": [
+    {
+     "ts": 1799998200000,
+     "amount": 200000,
+     "deviceId": "d1"
+    },
+    {
+     "ts": 1799998800000,
+     "amount": 200000,
+     "deviceId": "d1"
+    },
+    {
+     "ts": 1799999400000,
+     "amount": 200000,
+     "deviceId": "d1"
+    }
+   ],
+   "devices": [
+    "d1"
+   ],
+   "txCount": 3
+  },
+  "tx": {
+   "txId": "case:013",
+   "amount": 200000,
+   "deviceId": "d9",
+   "ts": 1800000000000
+  },
+  "expectHits": [
+   "new_device"
+  ],
+  "expectDecision": "flag"
+ },
+ {
+  "name": "new_device: known second device is fine",
+  "state": {
+   "v": 1,
+   "recent": [
+    {
+     "ts": 1799998200000,
+     "amount": 200000,
+     "deviceId": "d1"
+    },
+    {
+     "ts": 1799998800000,
+     "amount": 200000,
+     "deviceId": "d1"
+    },
+    {
+     "ts": 1799999400000,
+     "amount": 200000,
+     "deviceId": "d1"
+    }
+   ],
+   "devices": [
+    "d1",
+    "d2"
+   ],
+   "txCount": 3
+  },
+  "tx": {
+   "txId": "case:014",
+   "amount": 200000,
+   "deviceId": "d2",
+   "ts": 1800000000000
+  },
+  "expectHits": [],
+  "expectDecision": "allow"
+ },
+ {
+  "name": "new_device: uses txCount, not recent length",
+  "state": {
+   "v": 1,
+   "recent": [
+    {
+     "ts": 1799998800000,
+     "amount": 200000,
+     "deviceId": "d1"
+    },
+    {
+     "ts": 1799999400000,
+     "amount": 200000,
+     "deviceId": "d1"
+    }
+   ],
+   "devices": [
+    "d1"
+   ],
+   "txCount": 40
+  },
+  "tx": {
+   "txId": "case:015",
+   "amount": 200000,
+   "deviceId": "d9",
+   "ts": 1800000000000
+  },
+  "expectHits": [
+   "new_device"
+  ],
+  "expectDecision": "flag"
+ },
+ {
+  "name": "two rules: new device + spike blocks",
+  "state": {
+   "v": 1,
+   "recent": [
+    {
+     "ts": 1799996400000,
+     "amount": 200000,
+     "deviceId": "d1"
+    },
+    {
+     "ts": 1799997000000,
+     "amount": 200000,
+     "deviceId": "d1"
+    },
+    {
+     "ts": 1799997600000,
+     "amount": 200000,
+     "deviceId": "d1"
+    },
+    {
+     "ts": 1799998200000,
+     "amount": 200000,
+     "deviceId": "d1"
+    },
+    {
+     "ts": 1799998800000,
+     "amount": 200000,
+     "deviceId": "d1"
+    },
+    {
+     "ts": 1799999400000,
+     "amount": 200000,
+     "deviceId": "d1"
+    }
+   ],
+   "devices": [
+    "d1"
+   ],
+   "txCount": 6
+  },
+  "tx": {
+   "txId": "case:016",
+   "amount": 8000000,
+   "deviceId": "d9",
+   "ts": 1800000000000
+  },
+  "expectHits": [
+   "amount_spike",
+   "new_device"
+  ],
+  "expectDecision": "block"
+ },
+ {
+  "name": "three rules: burst from new device with spike",
+  "state": {
+   "v": 1,
+   "recent": [
+    {
+     "ts": 1799999994000,
+     "amount": 200000,
+     "deviceId": "d1"
+    },
+    {
+     "ts": 1799999995000,
+     "amount": 200000,
+     "deviceId": "d1"
+    },
+    {
+     "ts": 1799999996000,
+     "amount": 200000,
+     "deviceId": "d1"
+    },
+    {
+     "ts": 1799999997000,
+     "amount": 200000,
+     "deviceId": "d1"
+    },
+    {
+     "ts": 1799999998000,
+     "amount": 200000,
+     "deviceId": "d1"
+    },
+    {
+     "ts": 1799999999000,
+     "amount": 200000,
+     "deviceId": "d1"
+    }
+   ],
+   "devices": [
+    "d1"
+   ],
+   "txCount": 6
+  },
+  "tx": {
+   "txId": "case:017",
+   "amount": 9000000,
+   "deviceId": "d9",
+   "ts": 1800000000000
+  },
+  "expectHits": [
+   "velocity",
+   "amount_spike",
+   "new_device"
+  ],
+  "expectDecision": "block"
+ },
+ {
+  "name": "large but normal-for-account amount",
+  "state": {
+   "v": 1,
+   "recent": [
+    {
+     "ts": 1799995200000,
+     "amount": 30000000,
+     "deviceId": "d1"
+    },
+    {
+     "ts": 1799995800000,
+     "amount": 30000000,
+     "deviceId": "d1"
+    },
+    {
+     "ts": 1799996400000,
+     "amount": 30000000,
+     "deviceId": "d1"
+    },
+    {
+     "ts": 1799997000000,
+     "amount": 30000000,
+     "deviceId": "d1"
+    },
+    {
+     "ts": 1799997600000,
+     "amount": 30000000,
+     "deviceId": "d1"
+    },
+    {
+     "ts": 1799998200000,
+     "amount": 30000000,
+     "deviceId": "d1"
+    },
+    {
+     "ts": 1799998800000,
+     "amount": 30000000,
+     "deviceId": "d1"
+    },
+    {
+     "ts": 1799999400000,
+     "amount": 30000000,
+     "deviceId": "d1"
+    }
+   ],
+   "devices": [
+    "d1"
+   ],
+   "txCount": 8
+  },
+  "tx": {
+   "txId": "case:018",
+   "amount": 40000000,
+   "deviceId": "d1",
+   "ts": 1800000000000
+  },
+  "expectHits": [],
+  "expectDecision": "allow"
+ }
+]
