@@ -6,6 +6,7 @@ import { join, resolve } from "node:path";
 import { pathToFileURL } from "node:url";
 import { createRng } from "./lib/rng.js";
 import { generateAccounts, generateWarmup, generateNormalTraffic } from "./lib/accounts.js";
+import { generateScenarios, summarizeSchedule } from "./scenarios/index.js";
 
 const SCENARIOS = new Set([
   "mixed",
@@ -74,17 +75,24 @@ export function parseCli(argv = process.argv.slice(2)) {
   return cfg;
 }
 
-// Sinh hồ sơ tài khoản, warmup và luồng bình thường (WI 2.1.3 bổ sung kịch bản gian lận & bẫy).
+// Sinh hồ sơ tài khoản, warmup, kịch bản gian lận/bẫy và luồng bình thường.
 export function buildSchedule(cfg) {
   const rng = createRng(cfg.seed);
   const accounts = generateAccounts(rng, { count: cfg.accounts, seed: cfg.seed });
   const { events: warmupEvents, lastWarmupByAcc } = generateWarmup(rng, accounts, cfg.warmup);
-  const normalEvents = generateNormalTraffic(rng, accounts, {
+  const { events: scenarioEvents, quietWindows } = generateScenarios(rng, accounts, {
+    scenario: cfg.scenario,
     warmupSec: cfg.warmup,
     durationSec: cfg.duration,
     lastWarmupByAcc,
   });
-  const events = [...warmupEvents, ...normalEvents];
+  const normalEvents = generateNormalTraffic(rng, accounts, {
+    warmupSec: cfg.warmup,
+    durationSec: cfg.duration,
+    lastWarmupByAcc,
+    quietWindows,
+  });
+  const events = [...warmupEvents, ...scenarioEvents, ...normalEvents];
   events.sort((a, b) => a.offsetMs - b.offsetMs || (a.accountId < b.accountId ? -1 : a.accountId > b.accountId ? 1 : 0));
   return { accounts, events };
 }
@@ -152,8 +160,13 @@ export async function runSimulation(cfg) {
     finishedAt,
   };
   writeRunFiles(outDir, { meta, accounts, scheduled, clientRecords, dryRun: cfg.dryRun });
-  console.log(`Generated ${scheduled.length} transactions -> ${outDir}`);
-  return { runId, outDir, meta, accounts, scheduled };
+  const summary = summarizeSchedule(scheduled);
+  console.log(`Run ${runId} (${cfg.scenario}, seed=${cfg.seed}) -> ${outDir}`);
+  console.log(
+    `Summary: total=${summary.total}, warmup=${summary.warmupTxs}, fraudCases=${summary.fraudCases}, fraudTxs=${summary.fraudTxs}, trapTxs=${summary.trapTxs}`,
+  );
+  console.log(`By scenario: ${JSON.stringify(summary.byScenario)}`);
+  return { runId, outDir, meta, accounts, scheduled, summary };
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(resolve(process.argv[1])).href) {
