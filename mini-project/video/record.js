@@ -252,7 +252,7 @@ let simProc = null;
 let posterTaken = false;
 
 const actions = {
-  startDemoSim() {
+  async startDemoSim() {
     if (simProc) return;
     simProc = spawn(
       process.execPath,
@@ -346,7 +346,9 @@ try {
       if (line.do?.title) await st("setTitle", line.do.title);
       if (line.do?.spotlight !== undefined) await st("spotlight", line.do.spotlight);
 
-      const actionPromise = line.do?.action ? actions[line.do.action]().catch((e) => console.warn(`Action ${line.do.action} warn:`, e.message)) : Promise.resolve();
+      const actionPromise = line.do?.action
+        ? Promise.resolve().then(() => actions[line.do.action]()).catch((e) => console.warn(`Action ${line.do.action} warn:`, e.message))
+        : Promise.resolve();
 
       const durSec = lineDurations[line.id] + (line.after ?? 0);
       await Promise.all([actionPromise, sleep(Math.round(durSec * 1000))]);
