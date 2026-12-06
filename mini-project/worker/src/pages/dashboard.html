@@ -1,543 +1,1430 @@
 <!DOCTYPE html>
-<html lang="vi">
+<html lang="vi" data-theme="dark">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Dashboard · Cảnh báo giao dịch đáng ngờ tại edge</title>
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700&family=JetBrains+Mono:wght@400;600&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
+<title>NovaPay Radar · Bảng điều khiển giám sát 3 tầng</title>
 <style>
-  :root {
-    --font: 'Be Vietnam Pro', system-ui, -apple-system, sans-serif;
-    --display: 'Space Grotesk', 'Be Vietnam Pro', sans-serif;
-    --mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, monospace;
-    --bg: #060a13;
-    --surface: #0b1322;
-    --surface-2: #111b2e;
-    --surface-3: #18243a;
-    --line: #1e2c45;
-    --line-2: #2d4060;
-    --ink: #f0f5fc;
-    --ink-2: #c4d2e4;
-    --muted: #8fa3bf;
-    --edge: #22d3ee;
-    --stream: #3ba0ff;
-    --batch: #f5a524;
-    --ml: #a78bfa;
-    --allow: #34d399;
-    --flag: #fbbf24;
-    --block: #fb7185;
-    --r-sm: 8px;
-    --r-lg: 14px;
-    --shadow: 0 4px 20px rgba(2, 6, 18, 0.36);
-  }
-  * { box-sizing: border-box; }
-  body {
-    margin: 0;
-    background: var(--bg);
-    color: var(--ink);
-    font: 400 14px/1.5 var(--font);
-    -webkit-font-smoothing: antialiased;
-  }
-  .num, .big, .ts b, .ttd, .lag, .countdown, .rule b, .chip {
-    font-variant-numeric: tabular-nums;
-  }
-  .ic {
-    width: 16px;
-    height: 16px;
-    flex: none;
-    vertical-align: -3px;
-  }
-  header {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: 16px;
-    padding: 16px 24px;
-    border-bottom: 1px solid var(--line);
-    background: var(--surface);
-    position: sticky;
+/*__DESIGN_SYSTEM__*/
+
+/* Layout tổng thể: Sidebar trái + Main */
+.ops-shell {
+  min-height: 100vh;
+  display: grid;
+  grid-template-columns: 224px minmax(0, 1fr);
+  background: var(--surface-0);
+}
+.sidebar {
+  background: var(--surface-1);
+  border-right: 1px solid var(--border-1);
+  padding: var(--sp-4);
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-5);
+  position: sticky;
+  top: 0;
+  height: 100vh;
+  z-index: 30;
+}
+.sb-brand {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-3);
+  padding: var(--sp-1) var(--sp-2);
+}
+.sb-brand strong { display: block; font-size: var(--fs-16); color: var(--text-1); line-height: 1.2; }
+.sb-brand small { display: block; font-size: var(--fs-12); color: var(--text-3); }
+
+.nav-list {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.nav-btn {
+  width: 100%;
+  min-height: 44px;
+  padding: 0 var(--sp-3);
+  border-radius: var(--r-12);
+  border: 1px solid transparent;
+  background: transparent;
+  color: var(--text-2);
+  font-family: var(--font-sans);
+  font-size: var(--fs-14);
+  font-weight: 500;
+  display: flex;
+  align-items: center;
+  gap: var(--sp-3);
+  cursor: pointer;
+  text-align: left;
+  transition: background var(--dur-fast) var(--ease), color var(--dur-fast) var(--ease), border-color var(--dur-fast) var(--ease);
+}
+.nav-btn:hover { background: var(--surface-2); color: var(--text-1); }
+.nav-btn.active {
+  background: var(--primary-soft);
+  color: var(--primary);
+  border-color: color-mix(in srgb, var(--primary) 35%, transparent);
+  font-weight: 600;
+}
+
+.sb-foot {
+  margin-top: auto;
+  padding-top: var(--sp-3);
+  border-top: 1px solid var(--border-1);
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-2);
+}
+.sb-note { font-size: var(--fs-12); color: var(--text-3); line-height: 1.4; }
+
+.sb-backdrop {
+  display: none;
+  position: fixed;
+  inset: 0;
+  background: rgba(2, 6, 18, 0.6);
+  z-index: 25;
+}
+.sb-backdrop.open { display: block; }
+
+/* Vùng nội dung chính */
+.ops-main {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+.topbar {
+  position: sticky;
+  top: 0;
+  z-index: 20;
+  background: var(--surface-1);
+  border-bottom: 1px solid var(--border-1);
+  padding: var(--sp-3) var(--sp-5);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--sp-3);
+  flex-wrap: wrap;
+}
+.topbar-left {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-3);
+  min-width: 0;
+}
+.menu-btn { display: none; }
+.topbar h1 { margin: 0; font-size: var(--fs-20); font-weight: 700; color: var(--text-1); }
+.topbar-right {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-3);
+  flex-wrap: wrap;
+}
+
+/* Chọn khoảng thời gian */
+.seg {
+  display: inline-flex;
+  background: var(--surface-2);
+  border: 1px solid var(--border-1);
+  border-radius: var(--r-12);
+  padding: 2px;
+}
+.seg button {
+  min-height: 36px;
+  padding: 0 var(--sp-3);
+  border: 0;
+  border-radius: var(--r-8);
+  background: transparent;
+  color: var(--text-2);
+  font-family: var(--font-sans);
+  font-size: var(--fs-12);
+  font-weight: 600;
+  cursor: pointer;
+}
+.seg button.active {
+  background: var(--surface-3);
+  color: var(--text-1);
+}
+
+/* Toggle ẩn traffic nền */
+.bg-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--sp-2);
+  min-height: 40px;
+  padding: 0 var(--sp-3);
+  border-radius: var(--r-12);
+  background: var(--surface-2);
+  border: 1px solid var(--border-1);
+  color: var(--text-2);
+  font-size: var(--fs-12);
+  font-weight: 600;
+  cursor: pointer;
+  user-select: none;
+}
+.bg-toggle input { width: 16px; height: 16px; accent-color: var(--tier-edge); cursor: pointer; }
+.bg-toggle.on {
+  border-color: color-mix(in srgb, var(--tier-edge) 50%, transparent);
+  color: var(--tier-edge);
+  background: color-mix(in srgb, var(--tier-edge) 10%, var(--surface-2));
+}
+
+.live-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 12px;
+  border-radius: var(--r-12);
+  background: var(--surface-2);
+  border: 1px solid var(--border-1);
+  font-size: var(--fs-12);
+  color: var(--text-2);
+}
+.live-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--success);
+  flex: none;
+}
+.live-dot.off { background: var(--danger); }
+
+.conn-banner {
+  display: none;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--sp-3);
+  padding: var(--sp-3) var(--sp-5);
+  background: var(--danger-soft);
+  border-bottom: 1px solid color-mix(in srgb, var(--danger) 40%, transparent);
+  color: var(--text-1);
+  font-size: var(--fs-14);
+}
+.conn-banner.show { display: flex; }
+
+.page-body {
+  padding: var(--sp-5);
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-4);
+  max-width: 1640px;
+  width: 100%;
+}
+
+/* Hàng KPI */
+.kpi-grid {
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: var(--sp-3);
+}
+.kpi-card {
+  background: var(--surface-1);
+  border: 1px solid var(--border-1);
+  border-radius: var(--r-16);
+  padding: var(--sp-4);
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-2);
+  position: relative;
+  overflow: hidden;
+  min-height: 112px;
+}
+.kpi-card.tier-accent::before {
+  content: "";
+  position: absolute;
+  inset: 0 0 auto 0;
+  height: 3px;
+  background: var(--accent, var(--primary));
+}
+.kpi-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--sp-1);
+  font-size: var(--fs-12);
+  font-weight: 600;
+  color: var(--text-3);
+}
+.kpi-tip {
+  width: 24px;
+  height: 24px;
+  border: 0;
+  background: transparent;
+  color: var(--text-3);
+  border-radius: var(--r-8);
+  cursor: help;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+.kpi-val {
+  font-size: var(--fs-24);
+  font-weight: 700;
+  line-height: 1.15;
+  color: var(--text-1);
+}
+.kpi-sub {
+  font-size: var(--fs-12);
+  color: var(--text-3);
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.ratio-mini {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+  font-size: var(--fs-12);
+  font-weight: 600;
+}
+
+/* Views */
+.tab-view { display: none; flex-direction: column; gap: var(--sp-4); }
+.tab-view.active { display: flex; }
+
+/* Card tiêu đề & bộ lọc */
+.panel-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--sp-3);
+  flex-wrap: wrap;
+  margin-bottom: var(--sp-3);
+}
+.panel-head h2 { margin: 0; font-size: var(--fs-16); font-weight: 700; color: var(--text-1); }
+.panel-head small { color: var(--text-3); font-size: var(--fs-12); font-weight: 400; margin-left: 6px; }
+
+.filter-bar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--sp-2);
+  align-items: center;
+  margin-bottom: var(--sp-3);
+}
+.filter-bar .input,
+.filter-bar .select {
+  width: auto;
+  min-width: 140px;
+  min-height: 40px;
+  font-size: var(--fs-12);
+  padding: 6px 10px;
+}
+.filter-bar .search-input { min-width: 200px; flex: 1; max-width: 280px; }
+
+/* Bảng cảnh báo có header dính */
+.table-scroll {
+  overflow: auto;
+  max-height: 420px;
+  border: 1px solid var(--border-1);
+  border-radius: var(--r-12);
+  background: var(--surface-1);
+}
+table.ops-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: var(--fs-14);
+}
+.ops-table thead th {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  background: var(--surface-2);
+  color: var(--text-3);
+  font-size: var(--fs-12);
+  font-weight: 600;
+  text-align: left;
+  padding: 10px 12px;
+  border-bottom: 1px solid var(--border-2);
+  white-space: nowrap;
+}
+.ops-table th.num, .ops-table td.num { text-align: right; }
+.sort-btn {
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+  padding: 0;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+.sort-btn:hover { color: var(--text-1); }
+.ops-table tbody td {
+  padding: 10px 12px;
+  border-bottom: 1px solid var(--border-1);
+  white-space: nowrap;
+  vertical-align: middle;
+}
+.ops-table tbody tr.clickable { cursor: pointer; transition: background var(--dur-fast) var(--ease); }
+.ops-table tbody tr.clickable:hover { background: var(--surface-2); }
+.ops-table tbody tr.selected { background: color-mix(in srgb, var(--tier-edge) 12%, var(--surface-2)); }
+
+.ttd-pill {
+  display: inline-block;
+  min-width: 72px;
+  text-align: right;
+  padding: 3px 8px;
+  border-radius: var(--r-8);
+  font-family: var(--font-mono);
+  font-size: var(--fs-12);
+  font-weight: 600;
+}
+.ttd-pill.edge   { color: var(--tier-edge);   background: color-mix(in srgb, var(--tier-edge) 14%, transparent); }
+.ttd-pill.stream { color: var(--tier-stream); background: color-mix(in srgb, var(--tier-stream) 14%, transparent); }
+.ttd-pill.batch  { color: var(--tier-batch);  background: color-mix(in srgb, var(--tier-batch) 14%, transparent); }
+.ttd-pill.wait   { color: var(--text-3); background: transparent; font-weight: 400; }
+
+.rule-chip {
+  display: inline-flex;
+  padding: 2px 7px;
+  border-radius: var(--r-8);
+  font-size: var(--fs-12);
+  font-weight: 500;
+  background: var(--surface-3);
+  color: var(--text-2);
+  border: 1px solid var(--border-2);
+  margin-right: 4px;
+}
+.rule-chip.ml {
+  color: var(--tier-ml);
+  border-color: color-mix(in srgb, var(--tier-ml) 45%, transparent);
+  background: color-mix(in srgb, var(--tier-ml) 14%, transparent);
+}
+
+.pager {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--sp-2);
+  margin-top: var(--sp-3);
+  font-size: var(--fs-12);
+  color: var(--text-3);
+  flex-wrap: wrap;
+}
+.pager-btns { display: flex; align-items: center; gap: var(--sp-2); }
+.pager .btn { min-height: 36px; padding: 0 var(--sp-3); font-size: var(--fs-12); }
+
+/* Lưới 2 biểu đồ SVG */
+.charts-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--sp-4);
+}
+.svg-box {
+  width: 100%;
+  min-height: 220px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.svg-box svg { width: 100%; height: auto; display: block; }
+
+.legend {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--sp-3);
+  font-size: var(--fs-12);
+  color: var(--text-2);
+}
+.legend-item { display: inline-flex; align-items: center; gap: 6px; }
+.legend-dot { width: 10px; height: 10px; border-radius: 3px; display: inline-block; }
+
+/* Bottom grid: feed + pipeline */
+.two-col {
+  display: grid;
+  grid-template-columns: 1.35fr 1fr;
+  gap: var(--sp-4);
+}
+.feed-list {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-2);
+  max-height: 280px;
+  overflow-y: auto;
+}
+.feed-item {
+  display: grid;
+  grid-template-columns: 74px 1fr auto;
+  gap: var(--sp-3);
+  align-items: center;
+  padding: var(--sp-2) var(--sp-3);
+  border-radius: var(--r-12);
+  background: var(--surface-2);
+  border: 1px solid var(--border-1);
+  font-size: var(--fs-12);
+}
+.feed-what { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--text-2); }
+.feed-what strong { color: var(--text-1); }
+
+/* Panel chi tiết bên phải (Slide-over) */
+.detail-backdrop {
+  display: none;
+  position: fixed;
+  inset: 0;
+  background: rgba(2, 6, 18, 0.5);
+  z-index: 50;
+}
+.detail-backdrop.open { display: block; }
+.detail-panel {
+  position: fixed;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  width: min(440px, 100vw);
+  background: var(--surface-1);
+  border-left: 1px solid var(--border-2);
+  box-shadow: var(--shadow-2);
+  z-index: 60;
+  display: flex;
+  flex-direction: column;
+  transform: translateX(100%);
+  transition: transform var(--dur-base) var(--ease);
+}
+.detail-panel.open { transform: translateX(0); }
+.detail-head {
+  padding: var(--sp-4) var(--sp-5);
+  border-bottom: 1px solid var(--border-1);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--sp-2);
+}
+.detail-head h3 { margin: 0; font-size: var(--fs-16); font-weight: 700; }
+.detail-body {
+  padding: var(--sp-5);
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-4);
+  flex: 1;
+}
+.detail-sec h4 {
+  margin: 0 0 var(--sp-2);
+  font-size: var(--fs-12);
+  text-transform: uppercase;
+  letter-spacing: 0.6px;
+  color: var(--text-3);
+}
+.timeline {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-3);
+  border-left: 2px solid var(--border-2);
+  margin-left: 8px;
+  padding-left: var(--sp-4);
+}
+.tl-step { position: relative; }
+.tl-dot {
+  position: absolute;
+  left: -23px;
+  top: 4px;
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  background: var(--c, var(--text-3));
+  border: 2px solid var(--surface-1);
+}
+.tl-title { display: flex; align-items: center; justify-content: space-between; font-size: var(--fs-14); font-weight: 600; }
+.tl-sub { font-size: var(--fs-12); color: var(--text-3); margin-top: 2px; }
+
+.ml-meter {
+  height: 10px;
+  border-radius: var(--r-pill);
+  background: var(--surface-3);
+  overflow: hidden;
+  position: relative;
+  margin: var(--sp-2) 0;
+}
+.ml-fill { height: 100%; background: var(--tier-ml); border-radius: var(--r-pill); }
+.ml-thresh {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 2px;
+  background: var(--warning);
+}
+.meta-grid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: var(--sp-2);
+}
+.meta-box {
+  background: var(--surface-2);
+  border: 1px solid var(--border-1);
+  border-radius: var(--r-12);
+  padding: var(--sp-2) var(--sp-3);
+}
+.meta-box small { display: block; font-size: var(--fs-12); color: var(--text-3); }
+.meta-box strong { display: block; font-size: var(--fs-12); color: var(--text-1); word-break: break-all; margin-top: 2px; }
+
+/* Responsive: 1280 / 768 / 375 */
+@media (max-width: 1200px) {
+  .kpi-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .charts-grid, .two-col { grid-template-columns: 1fr; }
+}
+@media (max-width: 960px) {
+  .ops-shell { grid-template-columns: 1fr; }
+  .menu-btn { display: inline-flex; }
+  .sidebar {
+    position: fixed;
+    left: 0;
     top: 0;
-    z-index: 10;
+    bottom: 0;
+    width: 248px;
+    transform: translateX(-100%);
+    transition: transform var(--dur-base) var(--ease);
   }
-  .brand { display: flex; align-items: center; gap: 12px; min-width: 0; }
-  h1 { font: 600 18px/1.2 var(--display); margin: 0; letter-spacing: 0.2px; }
-  h1 small { display: inline-block; color: var(--muted); font: 400 13px var(--font); margin-left: 8px; }
-  .status-pill {
-    display: inline-flex;
-    align-items: center;
-    gap: 8px;
-    padding: 4px 12px;
-    border-radius: var(--r-sm);
-    background: var(--surface-2);
-    border: 1px solid var(--line);
-    font: 500 12px var(--mono);
-    color: var(--ink-2);
-  }
-  .live {
-    width: 8px;
-    height: 8px;
-    border-radius: 50%;
-    background: var(--allow);
-    flex: none;
-  }
-  .live.off { background: var(--block); }
-  .top-stats {
-    margin-left: auto;
-    display: flex;
-    flex-wrap: wrap;
-    gap: 24px;
-    align-items: center;
-  }
-  .ts { display: flex; flex-direction: column; align-items: flex-end; min-width: 84px; }
-  .ts b { font: 700 20px/1.1 var(--display); color: var(--ink); }
-  .ts span { color: var(--muted); font-size: 12px; margin-top: 4px; }
-  .chips { display: flex; gap: 8px; flex-wrap: wrap; }
-  .chip {
-    font: 600 12px/1 var(--mono);
-    padding: 4px 8px;
-    border-radius: var(--r-sm);
-    border: 1px solid currentColor;
-    background: rgba(255, 255, 255, 0.02);
-  }
-
-  .conn-banner {
-    display: none;
-    align-items: center;
-    justify-content: space-between;
-    gap: 12px;
-    padding: 12px 24px;
-    background: rgba(251, 113, 133, 0.14);
-    border-bottom: 1px solid rgba(251, 113, 133, 0.45);
-    color: var(--ink);
-    font-size: 14px;
-  }
-  .conn-banner.show { display: flex; }
-  .conn-msg { display: flex; align-items: center; gap: 8px; }
-  .retry-btn {
-    border: 1px solid var(--block);
-    background: var(--surface-2);
-    color: var(--ink);
-    padding: 8px 16px;
-    min-height: 36px;
-    border-radius: var(--r-sm);
-    font: 600 13px var(--font);
-    cursor: pointer;
-    transition: background 180ms ease, border-color 180ms ease;
-  }
-  .retry-btn:hover { background: var(--surface-3); }
-  .retry-btn:focus-visible { outline: 2px solid var(--edge); outline-offset: 2px; }
-  .retry-btn:active { transform: translateY(1px); }
-
-  main {
-    padding: 24px;
-    display: grid;
-    gap: 16px;
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-    max-width: 1800px;
-    margin: 0 auto;
-  }
-  .card {
-    background: var(--surface);
-    border: 1px solid var(--line);
-    border-radius: var(--r-lg);
-    padding: 16px 24px;
-    min-width: 0;
-    box-shadow: var(--shadow);
-  }
-  .tier { position: relative; overflow: hidden; min-height: 176px; }
-  .tier::before { content: ""; position: absolute; inset: 0 0 auto 0; height: 3px; background: var(--c); }
-  .tier .name {
-    display: flex;
-    align-items: center;
-    gap: 8px;
-    font: 700 13px var(--mono);
-    letter-spacing: 1.2px;
-    color: var(--c);
-  }
-  .tier .where { color: var(--muted); font-size: 13px; margin-top: 4px; }
-  .tier .row { display: flex; gap: 32px; margin-top: 16px; align-items: flex-end; }
-  .big { font: 700 32px/1.05 var(--display); min-width: 92px; }
-  .lbl { color: var(--muted); font-size: 12px; margin-top: 4px; }
-  .tier .rules { margin-top: 16px; display: flex; flex-wrap: wrap; gap: 8px; min-height: 28px; }
-  .rule {
-    font: 500 12px var(--font);
-    padding: 4px 8px;
-    border-radius: var(--r-sm);
-    background: var(--surface-3);
-    color: var(--ink-2);
-    border: 1px solid var(--line);
-  }
-  .rule.ml { border-color: rgba(167, 139, 250, 0.45); color: #ddd6fe; }
-  .rule b { color: var(--ink); font-family: var(--mono); margin-left: 4px; }
-  .flash { animation: flash 260ms ease-out; }
-  @keyframes flash {
-    0% { background: color-mix(in srgb, var(--c) 22%, var(--surface)); }
-    100% { background: var(--surface); }
-  }
-  .countdown { font: 600 12px var(--mono); color: var(--batch); margin-left: auto; }
-  .wide { grid-column: span 2; }
-  h2 {
-    font: 600 16px/1.3 var(--display);
-    margin: 0 0 12px;
-    display: flex;
-    flex-wrap: wrap;
-    align-items: baseline;
-    gap: 8px;
-  }
-  h2 small { color: var(--muted); font: 400 12px var(--font); }
-  .table-wrap { overflow-x: auto; min-height: 240px; }
-  table { width: 100%; border-collapse: collapse; font-size: 14px; }
-  th {
-    text-align: left;
-    color: var(--muted);
-    font-weight: 600;
-    font-size: 12px;
-    padding: 8px;
-    border-bottom: 1px solid var(--line);
-    white-space: nowrap;
-  }
-  td { padding: 8px; border-bottom: 1px solid var(--line); white-space: nowrap; }
-  td.num, th.num { text-align: right; font-family: var(--mono); }
-  th.tier-col, td.tier-col { width: 108px; }
-  tr.new td { animation: rownew 280ms ease-out; }
-  @keyframes rownew {
-    0% { background: rgba(34, 211, 238, 0.14); }
-    100% { background: transparent; }
-  }
-  .ttd {
-    font: 600 13px var(--mono);
-    padding: 4px 8px;
-    border-radius: var(--r-sm);
-    display: inline-block;
-    min-width: 84px;
-    text-align: right;
-  }
-  .ttd.edge { color: var(--edge); background: rgba(34, 211, 238, 0.12); }
-  .ttd.stream { color: var(--stream); background: rgba(59, 160, 255, 0.14); }
-  .ttd.batch { color: var(--batch); background: rgba(245, 165, 36, 0.14); }
-  .ttd.wait { color: var(--muted); background: transparent; font-weight: 400; }
-  .acc { font-family: var(--mono); font-size: 13px; color: var(--ink-2); }
-
-  .feed { display: flex; flex-direction: column; gap: 8px; min-height: 320px; max-height: 368px; overflow: hidden; }
-  .item {
-    display: grid;
-    grid-template-columns: 76px 1fr auto;
-    gap: 12px;
-    align-items: center;
-    padding: 8px 12px;
-    border-radius: var(--r-sm);
-    background: var(--surface-2);
-    border: 1px solid var(--line);
-    font-size: 13px;
-  }
-  .item.new { animation: rownew 280ms ease-out; }
-  .badge {
-    font: 700 11px var(--mono);
-    letter-spacing: 0.8px;
-    text-align: center;
-    padding: 4px 0;
-    border-radius: var(--r-sm);
-    color: #06101e;
-  }
-  .badge.edge { background: var(--edge); }
-  .badge.stream { background: var(--stream); }
-  .badge.batch { background: var(--batch); }
-  .item .what { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-  .item .what b { font-weight: 600; color: var(--ink); }
-  .item .what span { color: var(--muted); }
-  .item .lag {
-    display: inline-flex;
-    align-items: center;
-    gap: 4px;
-    font: 600 12px var(--mono);
-    color: var(--ink-2);
-  }
-  .chart { display: flex; flex-direction: column; gap: 16px; margin-top: 8px; min-height: 112px; }
-  .bar-row { display: grid; grid-template-columns: 72px 1fr 96px; align-items: center; gap: 12px; }
-  .bar-row .t { font: 700 12px var(--mono); letter-spacing: 0.8px; }
-  .track { height: 18px; background: var(--surface-2); border-radius: var(--r-sm); border: 1px solid var(--line); position: relative; overflow: hidden; }
-  .bar { height: 100%; border-radius: 6px; width: 0; transition: width 260ms cubic-bezier(.2, .8, .2, 1); }
-  .axis { display: grid; grid-template-columns: 72px 1fr 96px; gap: 12px; margin-top: 8px; color: var(--muted); font: 12px var(--mono); }
-  .axis div { display: flex; justify-content: space-between; }
-  .empty {
-    color: var(--muted);
-    font-size: 13px;
-    padding: 24px 12px;
-    text-align: center;
-    border: 1px dashed var(--line-2);
-    border-radius: var(--r-sm);
-  }
-
-  /* Skeleton loading state (tĩnh, mượt, không nhấp nháy) */
-  .skel {
-    display: inline-block;
-    height: 1em;
-    width: 100%;
-    border-radius: 6px;
-    background: linear-gradient(90deg, var(--surface-2) 25%, var(--surface-3) 50%, var(--surface-2) 75%);
-    background-size: 200% 100%;
-    animation: shimmer 1.6s linear infinite;
-  }
-  @keyframes shimmer { from { background-position: 200% 0; } to { background-position: -200% 0; } }
-
-  @media (prefers-reduced-motion: reduce) {
-    *, *::before, *::after { animation: none !important; transition: none !important; }
-  }
-  @media (max-width: 1100px) {
-    main { grid-template-columns: 1fr; padding: 16px; }
-    .wide { grid-column: auto; }
-    .top-stats { margin-left: 0; width: 100%; justify-content: space-between; gap: 12px; }
-    .ts { align-items: flex-start; }
-  }
-  @media (max-width: 640px) {
-    header { padding: 12px 16px; }
-    .card { padding: 16px; overflow: hidden; }
-    .big { font-size: 26px; }
-    .bar-row { grid-template-columns: 56px 1fr 72px; gap: 8px; }
-    .axis { grid-template-columns: 56px 1fr 72px; gap: 8px; font-size: 10px; }
-    .axis div span:nth-child(even) { display: none; }
-    .table-wrap { max-width: 100%; }
-  }
+  .sidebar.open { transform: translateX(0); }
+}
+@media (max-width: 640px) {
+  .topbar { padding: var(--sp-3) var(--sp-4); }
+  .page-body { padding: var(--sp-3); }
+  .kpi-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .kpi-val { font-size: var(--fs-20); }
+  .filter-bar .search-input, .filter-bar .select { width: 100%; max-width: none; }
+}
 </style>
 </head>
 <body>
-<header>
-  <div class="brand">
-    <span class="status-pill" id="status-pill" aria-live="polite">
-      <span class="live" id="live" aria-hidden="true"></span>
-      <span id="status-text">Đang kết nối</span>
-    </span>
-    <h1>Cảnh báo giao dịch đáng ngờ <small>cùng bộ luật · ba tầng phát hiện</small></h1>
-  </div>
-  <div class="top-stats">
-    <div class="ts"><b id="tps">0</b><span>giao dịch/giây</span></div>
-    <div class="ts"><b id="total">0</b><span>giao dịch</span></div>
-    <div class="ts"><div class="chips" id="decisions"><span class="chip" style="color:var(--allow)">ALLOW 0</span><span class="chip" style="color:var(--flag)">FLAG 0</span><span class="chip" style="color:var(--block)">BLOCK 0</span></div><span>quyết định tại edge</span></div>
-  </div>
-</header>
+<div class="sb-backdrop" id="sb-backdrop"></div>
+<div class="detail-backdrop" id="detail-backdrop"></div>
 
-<div class="conn-banner" id="conn-banner" role="alert" aria-live="assertive">
-  <div class="conn-msg">
-    <svg class="ic" viewBox="0 0 24 24" fill="none" stroke="var(--block)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
-    <span id="conn-text">Mất kết nối tới /stats, đang thử lại…</span>
+<div class="ops-shell">
+  <!-- SIDEBAR TRÁI -->
+  <aside class="sidebar" id="sidebar" aria-label="Điều hướng bảng điều khiển">
+    <div class="sb-brand">
+      <svg width="32" height="32" viewBox="0 0 36 36" fill="none" aria-hidden="true">
+        <rect width="36" height="36" rx="10" fill="#1e2d4a"/>
+        <path d="M18 5L29 11.5V24.5L18 31L7 24.5V11.5L18 5Z" stroke="#38bdf8" stroke-width="2" stroke-linejoin="round"/>
+        <path d="M13.5 23V13L22.5 23V13" stroke="#f1f5f9" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+      </svg>
+      <div>
+        <strong>NovaPay Radar</strong>
+        <small>Giám sát 3 tầng</small>
+      </div>
+    </div>
+
+    <nav class="nav-list" aria-label="Các mục giám sát">
+      <button type="button" class="nav-btn active" data-tab="overview" aria-current="page">
+        <svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="7" height="9" rx="1"/><rect x="14" y="3" width="7" height="5" rx="1"/><rect x="14" y="12" width="7" height="9" rx="1"/><rect x="3" y="16" width="7" height="5" rx="1"/></svg>
+        Tổng quan
+      </button>
+      <button type="button" class="nav-btn" data-tab="alerts">
+        <svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
+        Cảnh báo
+      </button>
+      <button type="button" class="nav-btn" data-tab="tx">
+        <svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="8" y1="6" x2="21" y2="6"/><line x1="8" y1="12" x2="21" y2="12"/><line x1="8" y1="18" x2="21" y2="18"/><line x1="3" y1="6" x2="3.01" y2="6"/><line x1="3" y1="12" x2="3.01" y2="12"/><line x1="3" y1="18" x2="3.01" y2="18"/></svg>
+        Giao dịch
+      </button>
+      <button type="button" class="nav-btn" data-tab="eval">
+        <svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg>
+        Thực nghiệm
+      </button>
+    </nav>
+
+    <div class="sb-foot">
+      <a class="btn btn-secondary btn-block" href="/login" target="_blank" rel="noopener">Mở ví NovaPay</a>
+      <span class="sb-note">Hệ thống giám sát demo — dùng chung bộ luật giữa Edge, Stream và Batch.</span>
+    </div>
+  </aside>
+
+  <!-- CỘT CHÍNH -->
+  <div class="ops-main">
+    <header class="topbar">
+      <div class="topbar-left">
+        <button type="button" class="btn btn-ghost btn-icon menu-btn" id="menu-btn" aria-label="Mở menu điều hướng">
+          <svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="18" x2="21" y2="18"/></svg>
+        </button>
+        <h1 id="page-title">Tổng quan giám sát</h1>
+      </div>
+
+      <div class="topbar-right">
+        <div class="seg" role="group" aria-label="Khoảng thời gian thống kê">
+          <button type="button" data-win="15" class="active">15 phút</button>
+          <button type="button" data-win="60">1 giờ</button>
+          <button type="button" data-win="1440">24 giờ</button>
+        </div>
+
+        <label class="bg-toggle" id="bg-toggle-label">
+          <input type="checkbox" id="hide-bg-toggle">
+          <span>Ẩn traffic nền</span>
+        </label>
+
+        <span class="live-pill" aria-live="polite">
+          <span class="live-dot" id="live-dot" aria-hidden="true"></span>
+          <strong id="status-text" style="color:var(--text-1)">Trực tiếp</strong>
+          <span class="mono" id="last-updated">--:--:--</span>
+        </span>
+      </div>
+    </header>
+
+    <div class="conn-banner" id="conn-banner" role="alert">
+      <span id="conn-msg">Mất kết nối tới /stats, đang thử lại…</span>
+      <button type="button" class="btn btn-secondary" id="retry-btn" style="min-height:36px">Thử lại ngay</button>
+    </div>
+
+    <main class="page-body" id="main" aria-busy="true">
+      <!-- HÀNG KPI (luôn hiển thị) -->
+      <section class="kpi-grid" aria-label="Chỉ số tổng hợp">
+        <article class="kpi-card">
+          <div class="kpi-head">
+            <span>Tổng giao dịch</span>
+            <button type="button" class="kpi-tip" title="Số giao dịch hợp lệ trong khoảng thời gian đang chọn (không tính probe đo mạng)." aria-label="Giải thích tổng giao dịch">
+              <svg class="ic ic-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="10"/><line x1="12" y1="16" x2="12" y2="12"/><line x1="12" y1="8" x2="12.01" y2="8"/></svg>
+            </button>
+          </div>
+          <div class="kpi-val num" id="kpi-total"><span class="skel" style="width:68px"></span></div>
+          <div class="kpi-sub"><span class="num" id="kpi-tps">0 gd/giây</span><span>(60 giây gần nhất)</span></div>
+        </article>
+
+        <article class="kpi-card">
+          <div class="kpi-head">
+            <span>Quyết định Edge</span>
+            <button type="button" class="kpi-tip" title="Tỉ lệ phần trăm ALLOW / FLAG / BLOCK tại tầng Edge." aria-label="Giải thích tỉ lệ quyết định">
+              <svg class="ic ic-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="10"/><line x1="12" y1="16" x2="12" y2="12"/><line x1="12" y1="8" x2="12.01" y2="8"/></svg>
+            </button>
+          </div>
+          <div class="kpi-val num" id="kpi-dec-main"><span class="skel" style="width:80px"></span></div>
+          <div class="ratio-mini num" id="kpi-dec-sub"></div>
+        </article>
+
+        <article class="kpi-card tier-accent" style="--accent:var(--tier-edge)">
+          <div class="kpi-head">
+            <span style="color:var(--tier-edge)">EDGE · TTD median</span>
+            <button type="button" class="kpi-tip" title="Thời gian phát hiện trung vị ngay trong request HTTP bằng Worker + Durable Object." aria-label="Giải thích Edge TTD">
+              <svg class="ic ic-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="10"/><line x1="12" y1="16" x2="12" y2="12"/><line x1="12" y1="8" x2="12.01" y2="8"/></svg>
+            </button>
+          </div>
+          <div class="kpi-val num" style="color:var(--tier-edge)" id="kpi-edge-ttd"><span class="skel" style="width:72px"></span></div>
+          <div class="kpi-sub"><span class="num" id="kpi-edge-n">0 cảnh báo</span><span>· inline DO</span></div>
+        </article>
+
+        <article class="kpi-card tier-accent" style="--accent:var(--tier-stream)">
+          <div class="kpi-head">
+            <span style="color:var(--tier-stream)">STREAM · TTD median</span>
+            <button type="button" class="kpi-tip" title="Thời gian phát hiện trung vị qua Cloudflare Queue consumer đọc lịch sử từ D1." aria-label="Giải thích Stream TTD">
+              <svg class="ic ic-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="10"/><line x1="12" y1="16" x2="12" y2="12"/><line x1="12" y1="8" x2="12.01" y2="8"/></svg>
+            </button>
+          </div>
+          <div class="kpi-val num" style="color:var(--tier-stream)" id="kpi-stream-ttd"><span class="skel" style="width:72px"></span></div>
+          <div class="kpi-sub"><span class="num" id="kpi-stream-n">0 cảnh báo</span><span>· Queue → D1</span></div>
+        </article>
+
+        <article class="kpi-card tier-accent" style="--accent:var(--tier-batch)">
+          <div class="kpi-head">
+            <span style="color:var(--tier-batch)">BATCH · TTD median</span>
+            <button type="button" class="kpi-tip" title="Thời gian phát hiện trung vị theo cron quét lại D1 mỗi 5 phút có watermark 10 giây." aria-label="Giải thích Batch TTD">
+              <svg class="ic ic-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="10"/><line x1="12" y1="16" x2="12" y2="12"/><line x1="12" y1="8" x2="12.01" y2="8"/></svg>
+            </button>
+          </div>
+          <div class="kpi-val num" style="color:var(--tier-batch)" id="kpi-batch-ttd"><span class="skel" style="width:72px"></span></div>
+          <div class="kpi-sub"><span class="num" id="kpi-batch-n">0 cảnh báo</span><span class="mono" id="kpi-countdown"></span></div>
+        </article>
+
+        <article class="kpi-card">
+          <div class="kpi-head">
+            <span>Tỉ lệ degraded</span>
+            <button type="button" class="kpi-tip" title="Tỉ lệ giao dịch phải fail-open do Durable Object quá thời gian chờ hoặc lỗi." aria-label="Giải thích tỉ lệ degraded">
+              <svg class="ic ic-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="10"/><line x1="12" y1="16" x2="12" y2="12"/><line x1="12" y1="8" x2="12.01" y2="8"/></svg>
+            </button>
+          </div>
+          <div class="kpi-val num" id="kpi-deg-rate"><span class="skel" style="width:64px"></span></div>
+          <div class="kpi-sub"><span class="num" id="kpi-deg-count">0 giao dịch</span><span>fail-open</span></div>
+        </article>
+      </section>
+
+      <!-- TAB 1 & 2 CHUNG KHỐI BẢNG CẢNH BÁO -->
+      <section class="ds-card" id="alerts-card" aria-label="Bảng cảnh báo 3 tầng">
+        <div class="panel-head">
+          <h2>Bảng giao dịch bị cảnh báo <small>Bấm vào một dòng để mở chi tiết 3 tầng bên phải</small></h2>
+          <span class="badge badge-neutral num" id="alerts-match-count">0 dòng</span>
+        </div>
+
+        <div class="filter-bar">
+          <label class="sr-only" for="filter-search">Tìm theo tài khoản</label>
+          <input class="input search-input" id="filter-search" type="search" placeholder="Tìm theo mã tài khoản…">
+
+          <label class="sr-only" for="filter-tier">Lọc theo tầng</label>
+          <select class="select" id="filter-tier">
+            <option value="all">Tất cả tầng</option>
+            <option value="edge">Đã báo ở Edge</option>
+            <option value="stream">Đã báo ở Stream</option>
+            <option value="batch">Đã báo ở Batch</option>
+          </select>
+
+          <label class="sr-only" for="filter-rule">Lọc theo luật</label>
+          <select class="select" id="filter-rule">
+            <option value="all">Tất cả luật</option>
+            <option value="velocity">Dồn dập (velocity)</option>
+            <option value="amount_spike">Số tiền lạ (amount_spike)</option>
+            <option value="new_device">Thiết bị lạ (new_device)</option>
+            <option value="ml_score">Mô hình ML (ml_score)</option>
+          </select>
+
+          <label class="sr-only" for="filter-decision">Lọc theo quyết định</label>
+          <select class="select" id="filter-decision">
+            <option value="all">Tất cả quyết định</option>
+            <option value="block">BLOCK</option>
+            <option value="flag">FLAG</option>
+            <option value="allow">ALLOW</option>
+            <option value="degraded">DEGRADED</option>
+          </select>
+        </div>
+
+        <div class="table-scroll">
+          <table class="ops-table">
+            <thead>
+              <tr>
+                <th scope="col" aria-sort="descending"><button type="button" class="sort-btn" data-sort="receivedAt">Thời gian <span class="sort-ind">↓</span></button></th>
+                <th scope="col">Tài khoản</th>
+                <th scope="col" class="num"><button type="button" class="sort-btn" data-sort="amount">Số tiền <span class="sort-ind"></span></button></th>
+                <th scope="col">Luật</th>
+                <th scope="col">Quyết định</th>
+                <th scope="col" class="num"><button type="button" class="sort-btn" data-sort="edge">Edge <span class="sort-ind"></span></button></th>
+                <th scope="col" class="num"><button type="button" class="sort-btn" data-sort="stream">Stream <span class="sort-ind"></span></button></th>
+                <th scope="col" class="num"><button type="button" class="sort-btn" data-sort="batch">Batch <span class="sort-ind"></span></button></th>
+              </tr>
+            </thead>
+            <tbody id="alerts-tbody">
+              <tr><td colspan="8"><span class="skel" style="height:22px"></span></td></tr>
+              <tr><td colspan="8"><span class="skel" style="height:22px"></span></td></tr>
+              <tr><td colspan="8"><span class="skel" style="height:22px"></span></td></tr>
+            </tbody>
+          </table>
+        </div>
+
+        <div class="pager">
+          <span class="num" id="pager-info">Trang 1 / 1</span>
+          <div class="pager-btns">
+            <button type="button" class="btn btn-secondary" id="prev-page">Trước</button>
+            <button type="button" class="btn btn-secondary" id="next-page">Sau</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- BIỂU ĐỒ + LUỒNG CẢNH BÁO (Tab Tổng quan) -->
+      <div class="tab-view active" id="tab-overview">
+        <div class="charts-grid">
+          <section class="ds-card" aria-label="Biểu đồ thời gian phát hiện theo tầng">
+            <div class="panel-head">
+              <h2>Thời gian phát hiện theo tầng <small>median, thang logarit</small></h2>
+              <div class="legend">
+                <span class="legend-item"><span class="legend-dot" style="background:var(--tier-edge)"></span>Edge</span>
+                <span class="legend-item"><span class="legend-dot" style="background:var(--tier-stream)"></span>Stream</span>
+                <span class="legend-item"><span class="legend-dot" style="background:var(--tier-batch)"></span>Batch</span>
+              </div>
+            </div>
+            <div class="svg-box" id="chart-ttd"></div>
+          </section>
+
+          <section class="ds-card" aria-label="Biểu đồ số cảnh báo theo thời gian">
+            <div class="panel-head">
+              <h2>Số cảnh báo theo thời gian <small id="series-subtitle">12 khoảng thời gian</small></h2>
+              <div class="legend">
+                <span class="legend-item"><span class="legend-dot" style="background:var(--tier-edge)"></span>Edge</span>
+                <span class="legend-item"><span class="legend-dot" style="background:var(--tier-stream)"></span>Stream</span>
+                <span class="legend-item"><span class="legend-dot" style="background:var(--tier-batch)"></span>Batch</span>
+              </div>
+            </div>
+            <div class="svg-box" id="chart-series"></div>
+          </section>
+        </div>
+
+        <div class="two-col">
+          <section class="ds-card" aria-label="Luồng cảnh báo trực tiếp">
+            <div class="panel-head">
+              <h2>Luồng cảnh báo mới nhất <small id="tg-status"></small></h2>
+            </div>
+            <div class="feed-list" id="feed-list" aria-live="polite">
+              <span class="skel" style="height:36px"></span>
+              <span class="skel" style="height:36px"></span>
+            </div>
+          </section>
+
+          <section class="ds-card" aria-label="Tình trạng đường ống xử lý">
+            <div class="panel-head">
+              <h2>Sức khoẻ đường ống</h2>
+            </div>
+            <table class="ops-table">
+              <tbody>
+                <tr><th scope="row" style="text-align:left;color:var(--text-3);font-weight:500">Độ trễ Queue → D1 (median)</th><td class="num mono" id="pipe-lag">—</td></tr>
+                <tr><th scope="row" style="text-align:left;color:var(--text-3);font-weight:500">Ghi thẳng D1 (via=direct)</th><td class="num mono" id="pipe-direct">0</td></tr>
+                <tr><th scope="row" style="text-align:left;color:var(--text-3);font-weight:500">Lần quét Batch gần nhất</th><td class="num mono" id="pipe-batch">chưa chạy</td></tr>
+                <tr><th scope="row" style="text-align:left;color:var(--text-3);font-weight:500">Thông báo Telegram đã gửi</th><td class="num mono" id="pipe-tg">0</td></tr>
+              </tbody>
+            </table>
+          </section>
+        </div>
+      </div>
+
+      <!-- TAB 3: DANH SÁCH GIAO DỊCH -->
+      <div class="tab-view" id="tab-tx">
+        <section class="ds-card" aria-label="Danh sách giao dịch gần đây">
+          <div class="panel-head">
+            <h2>Giao dịch gần đây <small>Bao gồm cả giao dịch hợp lệ (ALLOW) và bị gắn cờ</small></h2>
+            <span class="badge badge-neutral num" id="tx-list-count">0 giao dịch</span>
+          </div>
+          <div class="table-scroll" style="max-height:540px">
+            <table class="ops-table">
+              <thead>
+                <tr>
+                  <th scope="col">Thời gian</th>
+                  <th scope="col">Tài khoản</th>
+                  <th scope="col">Người nhận</th>
+                  <th scope="col" class="num">Số tiền</th>
+                  <th scope="col">Quyết định</th>
+                  <th scope="col" class="num">Điểm ML</th>
+                  <th scope="col">PoP</th>
+                  <th scope="col">Đường gửi</th>
+                </tr>
+              </thead>
+              <tbody id="tx-tbody">
+                <tr><td colspan="8"><span class="skel" style="height:22px"></span></td></tr>
+              </tbody>
+            </table>
+          </div>
+        </section>
+      </div>
+
+      <!-- TAB 4: THỰC NGHIỆM & PHÂN BỐ LUẬT -->
+      <div class="tab-view" id="tab-eval">
+        <section class="ds-card" aria-label="Phân bố luật theo từng tầng">
+          <div class="panel-head">
+            <h2>Phân bố cảnh báo theo luật và tầng <small>Cùng một bộ luật chạy trên 3 tầng xử lý</small></h2>
+          </div>
+          <div class="table-scroll">
+            <table class="ops-table">
+              <thead>
+                <tr>
+                  <th scope="col">Tầng xử lý</th>
+                  <th scope="col" class="num">Tổng cảnh báo</th>
+                  <th scope="col" class="num">Dồn dập</th>
+                  <th scope="col" class="num">Số tiền lạ</th>
+                  <th scope="col" class="num">Thiết bị lạ</th>
+                  <th scope="col" class="num">Mô hình ML</th>
+                  <th scope="col" class="num">TTD median</th>
+                  <th scope="col" class="num">TTD p95</th>
+                </tr>
+              </thead>
+              <tbody id="eval-tbody"></tbody>
+            </table>
+          </div>
+        </section>
+      </div>
+    </main>
   </div>
-  <button type="button" class="retry-btn" id="retry-btn">Thử lại ngay</button>
 </div>
 
-<main id="main" aria-busy="true">
-  <section class="card tier" id="t-edge" style="--c: var(--edge)">
-    <div class="name">
-      <svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>
-      EDGE
+<!-- PANEL CHI TIẾT BÊN PHẢI -->
+<aside class="detail-panel" id="detail-panel" aria-label="Chi tiết giao dịch bị cảnh báo" aria-hidden="true">
+  <div class="detail-head">
+    <div>
+      <h3 id="dt-title">Chi tiết cảnh báo</h3>
+      <small class="mono" id="dt-txid" style="color:var(--text-3);font-size:12px"></small>
     </div>
-    <div class="where">Worker + Durable Object, ngay trong request</div>
-    <div class="row">
-      <div><div class="big" id="edge-ttd"><span class="skel" style="width:72px"></span></div><div class="lbl">phát hiện sau (median)</div></div>
-      <div><div class="big" id="edge-n"><span class="skel" style="width:48px"></span></div><div class="lbl">cảnh báo</div></div>
-    </div>
-    <div class="rules" id="edge-rules"></div>
-  </section>
+    <button type="button" class="btn btn-ghost btn-icon" id="dt-close" aria-label="Đóng chi tiết">
+      <svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+    </button>
+  </div>
+  <div class="detail-body" id="dt-body"></div>
+</aside>
 
-  <section class="card tier" id="t-stream" style="--c: var(--stream)">
-    <div class="name">
-      <svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 6c.6.5 1.2 1 2.5 1C7 7 7 5 9.5 5c2.6 0 2.4 2 5 2 2.5 0 2.5-2 5-2 1.3 0 1.9.5 2.5 1"/><path d="M2 12c.6.5 1.2 1 2.5 1 2.5 0 2.5-2 5-2 2.6 0 2.4 2 5 2 2.5 0 2.5-2 5-2 1.3 0 1.9.5 2.5 1"/><path d="M2 18c.6.5 1.2 1 2.5 1 2.5 0 2.5-2 5-2 2.6 0 2.4 2 5 2 2.5 0 2.5-2 5-2 1.3 0 1.9.5 2.5 1"/></svg>
-      STREAM
-    </div>
-    <div class="where">Queue consumer, đọc lịch sử từ D1</div>
-    <div class="row">
-      <div><div class="big" id="stream-ttd"><span class="skel" style="width:72px"></span></div><div class="lbl">phát hiện sau (median)</div></div>
-      <div><div class="big" id="stream-n"><span class="skel" style="width:48px"></span></div><div class="lbl">cảnh báo</div></div>
-    </div>
-    <div class="rules" id="stream-rules"></div>
-  </section>
-
-  <section class="card tier" id="t-batch" style="--c: var(--batch)">
-    <div class="name">
-      <svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
-      BATCH <span class="countdown" id="countdown"></span>
-    </div>
-    <div class="where" id="batch-where">Cron quét lại D1 theo chu kỳ</div>
-    <div class="row">
-      <div><div class="big" id="batch-ttd"><span class="skel" style="width:72px"></span></div><div class="lbl">phát hiện sau (median)</div></div>
-      <div><div class="big" id="batch-n"><span class="skel" style="width:48px"></span></div><div class="lbl">cảnh báo</div></div>
-    </div>
-    <div class="rules" id="batch-rules"></div>
-  </section>
-
-  <section class="card wide">
-    <h2>Giao dịch bị cảnh báo gần nhất <small>cùng một giao dịch, mỗi tầng phát hiện sau bao lâu</small></h2>
-    <div class="table-wrap">
-      <table>
-        <thead>
-          <tr>
-            <th scope="col">Nhận lúc</th>
-            <th scope="col">Tài khoản</th>
-            <th scope="col" class="num">Số tiền</th>
-            <th scope="col">Luật</th>
-            <th scope="col" class="num tier-col">Edge</th>
-            <th scope="col" class="num tier-col">Stream</th>
-            <th scope="col" class="num tier-col">Batch</th>
-          </tr>
-        </thead>
-        <tbody id="recent">
-          <tr><td colspan="7"><span class="skel" style="height:20px"></span></td></tr>
-          <tr><td colspan="7"><span class="skel" style="height:20px"></span></td></tr>
-          <tr><td colspan="7"><span class="skel" style="height:20px"></span></td></tr>
-        </tbody>
-      </table>
-    </div>
-  </section>
-
-  <section class="card">
-    <h2>Luồng cảnh báo <small id="tg"></small></h2>
-    <div class="feed" id="feed" aria-live="polite" aria-relevant="additions text">
-      <span class="skel" style="height:38px"></span>
-      <span class="skel" style="height:38px"></span>
-      <span class="skel" style="height:38px"></span>
-    </div>
-  </section>
-
-  <section class="card wide">
-    <h2>Thời gian phát hiện theo tầng <small>median, thang logarit (ms → s → phút)</small></h2>
-    <div class="chart" id="chart">
-      <span class="skel" style="height:22px"></span>
-      <span class="skel" style="height:22px"></span>
-      <span class="skel" style="height:22px"></span>
-    </div>
-    <div class="axis" aria-hidden="true"><span></span><div><span>1 ms</span><span>10 ms</span><span>100 ms</span><span>1 s</span><span>10 s</span><span>1 phút</span><span>10 phút</span></div><span></span></div>
-  </section>
-
-  <section class="card">
-    <h2>Đường ống</h2>
-    <div class="table-wrap" style="min-height:0">
-    <table>
-      <tbody>
-        <tr><th scope="row">Edge → D1 (qua Queue, median)</th><td class="num" id="lag">–</td></tr>
-        <tr><th scope="row">Đi thẳng D1 khi Queue lỗi</th><td class="num" id="direct">0</td></tr>
-        <tr><th scope="row">Fail-open khi DO lỗi</th><td class="num" id="degraded">0</td></tr>
-        <tr><th scope="row">Lần batch gần nhất</th><td class="num" id="lastbatch">–</td></tr>
-        <tr><th scope="row">Tin Telegram đã gửi</th><td class="num" id="sent">0</td></tr>
-      </tbody>
-    </table>
-    </div>
-  </section>
-</main>
 <script>
-const RULE = { velocity: "dồn dập", amount_spike: "số tiền lạ", new_device: "thiết bị lạ", ml_score: "mô hình ML" };
-const TIERS = ["edge", "stream", "batch"];
-const SEND_ICON = '<svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="22" y1="2" x2="11" y2="13"/><polygon points="22 2 15 22 11 13 2 9 22 2"/></svg>';
 const $ = (id) => document.getElementById(id);
-const fmtMs = (ms) => ms == null ? "–" : ms < 1000 ? Math.round(ms) + " ms" : ms < 60000 ? (ms / 1000).toFixed(1) + " s" : Math.floor(ms / 60000) + " ph " + Math.round((ms % 60000) / 1000) + " s";
-const vnd = (n) => n == null ? "" : Number(n).toLocaleString("vi-VN") + " ₫";
-const hms = (t) => new Date(t).toLocaleTimeString("vi-VN", { hour12: false });
-const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
+const qs = new URLSearchParams(location.search);
+const TIERS = ["edge", "stream", "batch"];
+const RULE_LABEL = { velocity: "Dồn dập", amount_spike: "Số tiền lạ", new_device: "Thiết bị lạ", ml_score: "Mô hình ML" };
+const fmtVnd = new Intl.NumberFormat("vi-VN");
+const vnd = (n) => n == null ? "—" : fmtVnd.format(Number(n)) + " ₫";
+const fmtMs = (ms) => ms == null ? "—" : ms < 1000 ? `${Math.round(ms)} ms` : ms < 60000 ? `${(ms / 1000).toFixed(1)} s` : `${(ms / 60000).toFixed(2)} phút`;
+const hms = (t) => new Intl.DateTimeFormat("vi-VN", { timeZone: "Asia/Ho_Chi_Minh", hour: "2-digit", minute: "2-digit", second: "2-digit", hour12: false }).format(new Date(t));
+const hm = (t) => new Intl.DateTimeFormat("vi-VN", { timeZone: "Asia/Ho_Chi_Minh", hour: "2-digit", minute: "2-digit", hour12: false }).format(new Date(t));
+const esc = (s) => String(s ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
 
-let prev = { edge: 0, stream: 0, batch: 0 }, seenFeed = new Set(), seenRecent = new Map(), stats = null, first = true, timer = null;
+const state = {
+  tab: "overview",
+  windowMin: 15,
+  hideBg: qs.get("demo") === "1" || qs.get("hideBg") === "1",
+  search: "",
+  tier: "all",
+  rule: "all",
+  decision: "all",
+  sortBy: "receivedAt",
+  sortDir: "desc",
+  page: 1,
+  selectedTxId: null,
+  stats: null,
+  skew: 0,
+};
+
+// Đồng bộ trạng thái nút "Ẩn traffic nền" (mặc định bật khi ?demo=1)
+$("hide-bg-toggle").checked = state.hideBg;
+$("bg-toggle-label").classList.toggle("on", state.hideBg);
+
+// Sidebar mobile drawer
+function setSidebar(open) {
+  $("sidebar").classList.toggle("open", open);
+  $("sb-backdrop").classList.toggle("open", open);
+}
+$("menu-btn").onclick = () => setSidebar(!$("sidebar").classList.contains("open"));
+$("sb-backdrop").onclick = () => setSidebar(false);
+
+// Chuyển tab sidebar
+const TAB_TITLES = {
+  overview: "Tổng quan giám sát",
+  alerts: "Danh sách cảnh báo",
+  tx: "Lịch sử giao dịch",
+  eval: "Phân tích thực nghiệm 3 tầng",
+};
+function setTab(tab) {
+  state.tab = tab;
+  state.page = 1;
+  $("page-title").textContent = TAB_TITLES[tab] || "Tổng quan giám sát";
+  document.querySelectorAll(".nav-btn").forEach((b) => {
+    const on = b.dataset.tab === tab;
+    b.classList.toggle("active", on);
+    if (on) b.setAttribute("aria-current", "page");
+    else b.removeAttribute("aria-current");
+  });
+  $("alerts-card").style.display = tab === "overview" || tab === "alerts" ? "block" : "none";
+  document.querySelectorAll(".tab-view").forEach((v) => v.classList.remove("active"));
+  if (tab === "overview") $("tab-overview").classList.add("active");
+  if (tab === "tx") $("tab-tx").classList.add("active");
+  if (tab === "eval") $("tab-eval").classList.add("active");
+  setSidebar(false);
+  if (state.stats) renderAlertsTable();
+}
+document.querySelectorAll(".nav-btn").forEach((b) => (b.onclick = () => setTab(b.dataset.tab)));
+
+// Khoảng thời gian
+document.querySelectorAll(".seg button").forEach((b) => {
+  b.onclick = () => {
+    state.windowMin = Number(b.dataset.win);
+    document.querySelectorAll(".seg button").forEach((x) => x.classList.toggle("active", x === b));
+    poll();
+  };
+});
+
+// Toggle ẩn traffic nền
+$("hide-bg-toggle").onchange = (e) => {
+  state.hideBg = e.target.checked;
+  $("bg-toggle-label").classList.toggle("on", state.hideBg);
+  state.page = 1;
+  poll();
+};
+
+// Bộ lọc bảng cảnh báo
+$("filter-search").oninput = (e) => { state.search = e.target.value.trim().toLowerCase(); state.page = 1; renderAlertsTable(); };
+$("filter-tier").onchange = (e) => { state.tier = e.target.value; state.page = 1; renderAlertsTable(); };
+$("filter-rule").onchange = (e) => { state.rule = e.target.value; state.page = 1; renderAlertsTable(); };
+$("filter-decision").onchange = (e) => { state.decision = e.target.value; state.page = 1; renderAlertsTable(); };
+
+// Sắp xếp cột
+document.querySelectorAll(".sort-btn").forEach((b) => {
+  b.onclick = () => {
+    const col = b.dataset.sort;
+    if (state.sortBy === col) state.sortDir = state.sortDir === "desc" ? "asc" : "desc";
+    else { state.sortBy = col; state.sortDir = "desc"; }
+    document.querySelectorAll(".ops-table thead th").forEach((th) => th.removeAttribute("aria-sort"));
+    document.querySelectorAll(".sort-ind").forEach((el) => (el.textContent = ""));
+    const th = b.closest("th");
+    if (th) th.setAttribute("aria-sort", state.sortDir === "desc" ? "descending" : "ascending");
+    const ind = b.querySelector(".sort-ind");
+    if (ind) ind.textContent = state.sortDir === "desc" ? "↓" : "↑";
+    renderAlertsTable();
+  };
+});
+
+$("prev-page").onclick = () => { if (state.page > 1) { state.page--; renderAlertsTable(); } };
+$("next-page").onclick = () => { state.page++; renderAlertsTable(); };
+
+function decBadge(dec) {
+  const k = String(dec || "allow").toLowerCase();
+  const map = {
+    allow: ["badge-success", "ALLOW"],
+    flag: ["badge-warning", "FLAG"],
+    block: ["badge-danger", "BLOCK"],
+    degraded: ["badge-info", "DEGRADED"],
+    skipped: ["badge-neutral", "SKIPPED"],
+  };
+  const [cls, lbl] = map[k] || ["badge-neutral", k.toUpperCase()];
+  return `<span class="badge ${cls} mono">${lbl}</span>`;
+}
+
+// Panel chi tiết bên phải
+function closeDetail() {
+  state.selectedTxId = null;
+  $("detail-panel").classList.remove("open");
+  $("detail-panel").setAttribute("aria-hidden", "true");
+  $("detail-backdrop").classList.remove("open");
+  renderAlertsTable();
+}
+$("dt-close").onclick = closeDetail;
+$("detail-backdrop").onclick = closeDetail;
+document.addEventListener("keydown", (e) => { if (e.key === "Escape") closeDetail(); });
+
+function renderDetailPanel(item) {
+  if (!item) return;
+  $("dt-title").textContent = `${item.accountId} · ${vnd(item.amount)}`;
+  $("dt-txid").textContent = item.txId;
+
+  const tlHtml = [
+    `<div class="tl-step"><span class="tl-dot" style="--c:var(--text-2)"></span><div class="tl-title"><span>Worker nhận giao dịch</span><span class="mono" style="font-size:12px">${hms(item.receivedAt)}</span></div><div class="tl-sub">Mốc chuẩn T = 0 ms cho cả 3 tầng</div></div>`,
+    ...TIERS.map((t) => {
+      const val = item.ttd[t];
+      const det = item.detectedAt?.[t];
+      const lbl = t === "edge" ? "Tầng Edge (Durable Object)" : t === "stream" ? "Tầng Stream (Queue Consumer)" : "Tầng Batch (Cron Replay)";
+      return `<div class="tl-step">
+        <span class="tl-dot" style="--c:${val != null ? `var(--tier-${t})` : "var(--border-2)"}"></span>
+        <div class="tl-title">
+          <span style="color:${val != null ? `var(--tier-${t})` : "var(--text-3)"}">${lbl}</span>
+          <span class="mono" style="font-size:12px">${val != null ? "+" + fmtMs(val) : "đang chờ…"}</span>
+        </div>
+        <div class="tl-sub">${det ? `Phát hiện lúc ${hms(det)}` : "Chưa tới chu kỳ quét tiếp theo"}</div>
+      </div>`;
+    }),
+  ].join("");
+
+  const hitsHtml = (item.hits || []).map((h) => {
+    const d = h.detail || {};
+    let desc = "";
+    if (h.rule === "velocity") desc = `${d.count ?? "?"} giao dịch trong ${(d.windowMs ?? 60000) / 1000} giây`;
+    else if (h.rule === "amount_spike") desc = `Gấp ${d.ratio ?? "?"}× trung vị (${vnd(d.median)})`;
+    else if (h.rule === "new_device") desc = `Thiết bị mới (đã quen ${d.knownDevices ?? "?"} thiết bị)`;
+    else if (h.rule === "ml_score") desc = `Điểm ${d.score ?? "?"} ≥ ngưỡng ${d.threshold ?? "0.2558"}`;
+    return `<div class="meta-box" style="margin-bottom:8px">
+      <div style="display:flex;align-items:center;justify-content:space-between;gap:8px">
+        <span class="rule-chip ${h.rule === "ml_score" ? "ml" : ""}">${esc(RULE_LABEL[h.rule] || h.rule)}</span>
+        <span class="mono" style="font-size:12px;color:var(--text-3)">${esc(h.rule)}</span>
+      </div>
+      <div style="margin-top:6px;font-size:13px;color:var(--text-2)">${esc(desc || JSON.stringify(d))}</div>
+    </div>`;
+  }).join("");
+
+  const scorePct = item.score != null ? Math.min(100, Math.max(2, Math.round(item.score * 100))) : 0;
+  const mlBlock = item.score != null ? `
+    <div class="meta-box">
+      <div style="display:flex;justify-content:space-between;font-size:12px">
+        <span>Điểm mô hình bất thường (LR)</span>
+        <strong class="mono" style="color:var(--tier-ml)">${item.score} / ngưỡng 0.2558</strong>
+      </div>
+      <div class="ml-meter">
+        <div class="ml-fill" style="width:${scorePct}%"></div>
+        <div class="ml-thresh" style="left:25.58%" title="Ngưỡng 0.2558"></div>
+      </div>
+    </div>` : "";
+
+  $("dt-body").innerHTML = `
+    <div style="display:flex;align-items:center;justify-content:space-between;gap:8px">
+      ${decBadge(item.decision)}
+      <span class="mono" style="font-size:12px;color:var(--text-3)">Nhận lúc ${hms(item.receivedAt)}</span>
+    </div>
+    <section class="detail-sec">
+      <h4>Dòng thời gian 3 tầng phát hiện</h4>
+      <div class="timeline">${tlHtml}</div>
+    </section>
+    <section class="detail-sec">
+      <h4>Luật kích hoạt & điểm ML</h4>
+      ${hitsHtml || '<div class="empty-state">Không có chi tiết luật.</div>'}
+      ${mlBlock}
+    </section>
+    <section class="detail-sec">
+      <h4>Thiết bị & điểm biên</h4>
+      <div class="meta-grid">
+        <div class="meta-box"><small>Tài khoản</small><strong class="mono">${esc(item.accountId)}</strong></div>
+        <div class="meta-box"><small>Người nhận</small><strong class="mono">${esc(item.toAccount || "—")}</strong></div>
+        <div class="meta-box"><small>Thiết bị (deviceId)</small><strong class="mono">${esc(item.deviceId || "—")}</strong></div>
+        <div class="meta-box"><small>Điểm biên (PoP)</small><strong class="mono">${esc(item.colo || "local")} (${esc(item.site || "edge")})</strong></div>
+        <div class="meta-box"><small>Đường gửi</small><strong class="mono">${esc(item.via || "queue")}</strong></div>
+        <div class="meta-box"><small>Số tiền</small><strong class="num">${vnd(item.amount)}</strong></div>
+      </div>
+    </section>
+  `;
+}
+
+function openDetail(txId) {
+  const item = (state.stats?.recent || []).find((x) => x.txId === txId);
+  if (!item) return;
+  state.selectedTxId = txId;
+  renderDetailPanel(item);
+  $("detail-panel").classList.add("open");
+  $("detail-panel").setAttribute("aria-hidden", "false");
+  $("detail-backdrop").classList.add("open");
+  renderAlertsTable();
+}
+
+function renderAlertsTable() {
+  const raw = state.stats?.recent || [];
+  let rows = raw.filter((c) => {
+    if (state.search && !c.accountId.toLowerCase().includes(state.search) && !c.txId.toLowerCase().includes(state.search)) return false;
+    if (state.tier !== "all" && c.ttd[state.tier] == null) return false;
+    if (state.rule !== "all" && !c.rules.includes(state.rule)) return false;
+    if (state.decision !== "all" && String(c.decision).toLowerCase() !== state.decision) return false;
+    return true;
+  });
+
+  const mult = state.sortDir === "desc" ? -1 : 1;
+  rows.sort((a, b) => {
+    let va, vb;
+    if (state.sortBy === "amount") { va = a.amount; vb = b.amount; }
+    else if (TIERS.includes(state.sortBy)) { va = a.ttd[state.sortBy] ?? -1; vb = b.ttd[state.sortBy] ?? -1; }
+    else { va = a.receivedAt; vb = b.receivedAt; }
+    return (va - vb) * mult;
+  });
+
+  const perPage = state.tab === "alerts" ? 15 : 8;
+  const totalPages = Math.max(1, Math.ceil(rows.length / perPage));
+  if (state.page > totalPages) state.page = totalPages;
+  const start = (state.page - 1) * perPage;
+  const pageRows = rows.slice(start, start + perPage);
+
+  $("alerts-match-count").textContent = `${rows.length} dòng`;
+  $("pager-info").textContent = `Trang ${state.page} / ${totalPages} · ${rows.length} giao dịch`;
+  $("prev-page").disabled = state.page <= 1;
+  $("next-page").disabled = state.page >= totalPages;
+
+  if (!pageRows.length) {
+    $("alerts-tbody").innerHTML = `<tr><td colspan="8"><div class="empty-state"><strong>Không có cảnh báo phù hợp</strong>Thử tắt bộ lọc hoặc thực hiện giao dịch từ ví NovaPay.</div></td></tr>`;
+    return;
+  }
+
+  $("alerts-tbody").innerHTML = pageRows.map((c) => {
+    const cell = (t) => c.ttd[t] != null ? `<span class="ttd-pill ${t}">${fmtMs(c.ttd[t])}</span>` : `<span class="ttd-pill wait">đang chờ…</span>`;
+    const sel = c.txId === state.selectedTxId ? "selected" : "";
+    return `<tr class="clickable ${sel}" tabindex="0" data-txid="${esc(c.txId)}">
+      <td class="mono" style="font-size:12px">${hms(c.receivedAt)}</td>
+      <td class="mono" style="color:var(--text-1)">${esc(c.accountId)}</td>
+      <td class="num" style="font-weight:600">${vnd(c.amount)}</td>
+      <td>${c.rules.map((r) => `<span class="rule-chip ${r === "ml_score" ? "ml" : ""}">${esc(RULE_LABEL[r] || r)}</span>`).join("")}</td>
+      <td>${decBadge(c.decision)}</td>
+      <td class="num">${cell("edge")}</td>
+      <td class="num">${cell("stream")}</td>
+      <td class="num">${cell("batch")}</td>
+    </tr>`;
+  }).join("");
+
+  $("alerts-tbody").querySelectorAll("tr.clickable").forEach((tr) => {
+    tr.onclick = () => openDetail(tr.dataset.txid);
+    tr.onkeydown = (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); openDetail(tr.dataset.txid); } };
+  });
+}
+
+// C3: Biểu đồ 1 — TTD theo tầng (SVG thang logarit)
+function renderTtdSvg(s) {
+  const W = 560, H = 220, padL = 72, padR = 78, padT = 18, padB = 46;
+  const plotW = W - padL - padR;
+  const ticks = [
+    { ms: 1, label: "1 ms" },
+    { ms: 10, label: "10 ms" },
+    { ms: 100, label: "100 ms" },
+    { ms: 1000, label: "1 s" },
+    { ms: 10000, label: "10 s" },
+    { ms: 60000, label: "1 ph" },
+    { ms: 600000, label: "10 ph" },
+  ];
+  const hi = Math.log10(600000);
+  const xOf = (ms) => padL + (Math.log10(Math.max(1, Math.min(600000, ms))) / hi) * plotW;
+
+  const grid = ticks.map((t) => {
+    const x = xOf(t.ms).toFixed(1);
+    return `<line x1="${x}" y1="${padT}" x2="${x}" y2="${H - padB}" stroke="#1e2d4a" stroke-dasharray="3 3"/>
+      <text x="${x}" y="${H - padB + 18}" text-anchor="middle" fill="#94a3b8" font-size="11" font-family="var(--font-mono)">${t.label}</text>`;
+  }).join("");
+
+  const colors = { edge: "#22d3ee", stream: "#60a5fa", batch: "#f59e0b" };
+  const bars = TIERS.map((t, idx) => {
+    const v = s.tiers[t]?.ttdMedianMs;
+    const y = padT + 14 + idx * 46;
+    const bw = v != null ? Math.max(6, xOf(v) - padL) : 0;
+    return `
+      <text x="${padL - 10}" y="${y + 18}" text-anchor="end" fill="${colors[t]}" font-size="12" font-weight="700" font-family="var(--font-mono)">${t.toUpperCase()}</text>
+      <rect x="${padL}" y="${y}" width="${plotW}" height="26" rx="6" fill="#121d33" stroke="#1e2d4a"/>
+      ${bw ? `<rect x="${padL}" y="${y}" width="${bw.toFixed(1)}" height="26" rx="6" fill="${colors[t]}"/>` : ""}
+      <text x="${W - 8}" y="${y + 18}" text-anchor="end" fill="#f1f5f9" font-size="12" font-weight="600" font-family="var(--font-mono)">${fmtMs(v)}</text>
+    `;
+  }).join("");
+
+  $("chart-ttd").innerHTML = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Biểu đồ thời gian phát hiện trung vị theo tầng">
+    ${grid}
+    ${bars}
+    <text x="${padL + plotW / 2}" y="${H - 6}" text-anchor="middle" fill="#94a3b8" font-size="11">Thời gian phát hiện (thang logarit, ms → phút)</text>
+  </svg>`;
+}
+
+// C3: Biểu đồ 2 — Số cảnh báo theo thời gian (SVG)
+function renderSeriesSvg(s) {
+  const series = s.series || [];
+  const W = 560, H = 220, padL = 48, padR = 16, padT = 18, padB = 46;
+  const plotW = W - padL - padR;
+  const plotH = H - padT - padB;
+  const totals = series.map((b) => b.edge + b.stream + b.batch);
+  const maxY = Math.max(4, ...totals);
+  const stepY = Math.ceil(maxY / 4);
+  const topY = stepY * 4;
+
+  const yGrid = [0, 1, 2, 3, 4].map((i) => {
+    const val = i * stepY;
+    const y = (padT + plotH - (val / topY) * plotH).toFixed(1);
+    return `<line x1="${padL}" y1="${y}" x2="${W - padR}" y2="${y}" stroke="#1e2d4a" stroke-dasharray="${i === 0 ? "" : "3 3"}"/>
+      <text x="${padL - 8}" y="${Number(y) + 4}" text-anchor="end" fill="#94a3b8" font-size="11" font-family="var(--font-mono)">${val}</text>`;
+  }).join("");
+
+  const slotW = series.length ? plotW / series.length : plotW;
+  const barW = Math.max(8, slotW * 0.56);
+  const bars = series.map((b, idx) => {
+    const x = padL + idx * slotW + (slotW - barW) / 2;
+    let curY = padT + plotH;
+    const parts = [
+      ["edge", "#22d3ee"],
+      ["stream", "#60a5fa"],
+      ["batch", "#f59e0b"],
+    ].map(([k, col]) => {
+      const h = (b[k] / topY) * plotH;
+      if (h <= 0) return "";
+      curY -= h;
+      return `<rect x="${x.toFixed(1)}" y="${curY.toFixed(1)}" width="${barW.toFixed(1)}" height="${h.toFixed(1)}" rx="2" fill="${col}"/>`;
+    }).join("");
+    const showLbl = idx === 0 || idx === series.length - 1 || idx % 3 === 0;
+    const xLbl = showLbl ? `<text x="${(x + barW / 2).toFixed(1)}" y="${H - padB + 18}" text-anchor="middle" fill="#94a3b8" font-size="10" font-family="var(--font-mono)">${hm(b.endAt)}</text>` : "";
+    return parts + xLbl;
+  }).join("");
+
+  $("series-subtitle").textContent = `${state.windowMin === 1440 ? "24 giờ" : state.windowMin === 60 ? "1 giờ" : "15 phút"} gần nhất · đơn vị: cảnh báo`;
+  $("chart-series").innerHTML = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Biểu đồ số lượng cảnh báo theo thời gian">
+    ${yGrid}
+    ${bars}
+    <text x="${padL + plotW / 2}" y="${H - 6}" text-anchor="middle" fill="#94a3b8" font-size="11">Thời gian (giờ Việt Nam · ICT) · Trục tung: số cảnh báo</text>
+  </svg>`;
+}
 
 function render(s) {
-  stats = s;
+  state.stats = s;
   $("main").setAttribute("aria-busy", "false");
-  $("tps").textContent = s.tps;
-  $("total").textContent = s.txTotal.toLocaleString("vi-VN");
-  const d = s.decisions;
-  $("decisions").innerHTML = [["allow", "ALLOW", "var(--allow)"], ["flag", "FLAG", "var(--flag)"], ["block", "BLOCK", "var(--block)"]]
-    .map(([k, lbl, c]) => `<span class="chip" style="color:${c}">${lbl} ${d[k] ?? 0}</span>`).join("");
+  $("last-updated").textContent = hms(s.now);
+
+  // KPI
+  const total = s.txTotal || 0;
+  $("kpi-total").textContent = fmtVnd.format(total);
+  $("kpi-tps").textContent = `${s.tps} gd/giây`;
+
+  const d = s.decisions || {};
+  const allowN = d.allow ?? 0, flagN = d.flag ?? 0, blockN = d.block ?? 0, degN = d.degraded ?? 0;
+  const pct = (n) => total ? `${((n / total) * 100).toFixed(1)}%` : "0.0%";
+  $("kpi-dec-main").textContent = `${pct(allowN)} hợp lệ`;
+  $("kpi-dec-sub").innerHTML = `
+    <span style="color:var(--success)">ALLOW ${allowN}</span>
+    <span style="color:var(--warning)">FLAG ${flagN}</span>
+    <span style="color:var(--danger)">BLOCK ${blockN}</span>
+  `;
 
   for (const t of TIERS) {
-    const x = s.tiers[t];
-    $(t + "-ttd").textContent = fmtMs(x.ttdMedianMs);
-    $(t + "-n").textContent = x.alerts.toLocaleString("vi-VN");
-    const entries = Object.entries(x.rules);
-    $(t + "-rules").innerHTML = entries.length
-      ? entries.map(([r, n]) => `<span class="rule ${r === "ml_score" ? "ml" : ""}">${RULE[r] ?? r}<b>${n}</b></span>`).join("")
-      : `<span class="rule">Chưa có cảnh báo</span>`;
-    if (!first && x.alerts > prev[t]) {
-      const el = $("t-" + t);
-      el.classList.remove("flash");
-      void el.offsetWidth;
-      el.classList.add("flash");
-    }
-    prev[t] = x.alerts;
+    const info = s.tiers[t] || {};
+    $(`kpi-${t}-ttd`).textContent = fmtMs(info.ttdMedianMs);
+    $(`kpi-${t}-n`).textContent = `${fmtVnd.format(info.alerts || 0)} cảnh báo`;
   }
-  $("batch-where").textContent = `Cron quét lại D1 mỗi ${s.batch.cronMin} phút`;
+  $("kpi-deg-rate").textContent = pct(degN);
+  $("kpi-deg-count").textContent = `${fmtVnd.format(degN)} giao dịch`;
 
-  if (s.recent.length) {
-    $("recent").innerHTML = s.recent.map((c) => {
-      const key = c.txId + TIERS.map((t) => c.ttd[t] != null).join();
-      const isNew = !first && seenRecent.get(c.txId) !== key;
-      seenRecent.set(c.txId, key);
-      const cell = (t) => c.ttd[t] != null ? `<span class="ttd ${t}">${fmtMs(c.ttd[t])}</span>` : `<span class="ttd wait">đang chờ…</span>`;
-      return `<tr class="${isNew ? "new" : ""}"><td>${hms(c.receivedAt)}</td><td class="acc">${esc(c.accountId)}</td><td class="num">${vnd(c.amount)}</td>
-        <td>${c.rules.map((r) => `<span class="rule ${r === "ml_score" ? "ml" : ""}">${RULE[r] ?? r}</span>`).join(" ")}</td>
-        <td class="num tier-col">${cell("edge")}</td><td class="num tier-col">${cell("stream")}</td><td class="num tier-col">${cell("batch")}</td></tr>`;
-    }).join("");
-  } else {
-    $("recent").innerHTML = `<tr><td colspan="7"><div class="empty">Chưa có giao dịch bị cảnh báo. Gửi giao dịch từ ví demo hoặc chạy simulator để quan sát 3 tầng.</div></td></tr>`;
+  // Bảng cảnh báo + Panel chi tiết (cập nhật trực tiếp nếu đang mở)
+  renderAlertsTable();
+  if (state.selectedTxId) {
+    const liveItem = (s.recent || []).find((x) => x.txId === state.selectedTxId);
+    if (liveItem) renderDetailPanel(liveItem);
   }
 
-  if (s.feed.length) {
-    $("feed").innerHTML = s.feed.map((a) => {
-      const k = a.tx_id + a.tier + a.rule;
-      const isNew = !first && !seenFeed.has(k);
-      seenFeed.add(k);
+  // 2 biểu đồ SVG
+  renderTtdSvg(s);
+  renderSeriesSvg(s);
+
+  // Luồng cảnh báo
+  $("tg-status").textContent = s.notify?.configured ? "Telegram: đã bật" : "Telegram: chưa cấu hình";
+  if ((s.feed || []).length) {
+    $("feed-list").innerHTML = s.feed.slice(0, 14).map((a) => {
       const extra = a.rule === "ml_score" && a.detail ? ` · điểm ${a.detail.score}` : "";
-      return `<div class="item ${isNew ? "new" : ""}"><span class="badge ${a.tier}">${a.tier.toUpperCase()}</span>
-        <span class="what"><b>${RULE[a.rule] ?? a.rule}</b> <span>· ${esc(a.account_id)} · ${vnd(a.amount)}${extra}</span></span>
-        <span class="lag">${a.notified_at ? SEND_ICON : ""}+${fmtMs(a.detected_at - a.tx_received_at)}</span></div>`;
+      return `<div class="feed-item">
+        <span class="badge badge-${a.tier} mono" style="justify-content:center">${a.tier.toUpperCase()}</span>
+        <span class="feed-what"><strong>${esc(RULE_LABEL[a.rule] || a.rule)}</strong> · ${esc(a.account_id)} · ${vnd(a.amount)}${extra}</span>
+        <span class="mono" style="color:var(--text-2)">+${fmtMs(a.detected_at - a.tx_received_at)}</span>
+      </div>`;
     }).join("");
   } else {
-    $("feed").innerHTML = `<div class="empty">Luồng cảnh báo đang trống.</div>`;
+    $("feed-list").innerHTML = `<div class="empty-state"><strong>Luồng cảnh báo đang trống</strong>Chưa ghi nhận cảnh báo nào trong khoảng thời gian này.</div>`;
   }
 
-  $("tg").textContent = s.notify.configured ? "Telegram: đang gửi" : "Telegram: chưa cấu hình";
+  // Sức khoẻ đường ống
+  $("pipe-lag").textContent = fmtMs(s.pipelineLagMs);
+  $("pipe-direct").textContent = fmtVnd.format(s.via?.direct ?? 0);
+  $("pipe-batch").textContent = s.batch?.last
+    ? `${hms(s.batch.last.finished_at)} · ${s.batch.last.tx_scanned} gd · ${s.batch.last.finished_at - s.batch.last.started_at} ms`
+    : "chưa chạy";
+  $("pipe-tg").textContent = fmtVnd.format(s.notify?.sent ?? 0);
 
-  const lo = 0, hi = Math.log10(600000);
-  $("chart").innerHTML = TIERS.map((t) => {
-    const v = s.tiers[t].ttdMedianMs;
-    const w = v == null ? 0 : Math.max(2, (Math.log10(Math.max(v, 1)) - lo) / (hi - lo) * 100);
-    return `<div class="bar-row"><span class="t" style="color:var(--${t})">${t.toUpperCase()}</span>
-      <div class="track"><div class="bar" data-w="${w}" style="background:var(--${t})"></div></div><span class="num" style="font:600 13px var(--mono);text-align:right">${fmtMs(v)}</span></div>`;
+  // Tab Giao dịch
+  const txs = s.transactions || [];
+  $("tx-list-count").textContent = `${txs.length} giao dịch`;
+  $("tx-tbody").innerHTML = txs.length
+    ? txs.map((t) => `<tr>
+        <td class="mono" style="font-size:12px">${hms(t.received_at)}</td>
+        <td class="mono">${esc(t.account_id)}</td>
+        <td class="mono" style="color:var(--text-3)">${esc(t.to_account)}</td>
+        <td class="num" style="font-weight:600">${vnd(t.amount)}</td>
+        <td>${decBadge(t.inline_decision)}</td>
+        <td class="num mono">${t.inline_score != null ? t.inline_score : "—"}</td>
+        <td class="mono">${esc(t.colo || "local")}</td>
+        <td class="mono" style="color:var(--text-3)">${esc(t.via)}</td>
+      </tr>`).join("")
+    : `<tr><td colspan="8"><div class="empty-state">Chưa có giao dịch trong khoảng thời gian này.</div></td></tr>`;
+
+  // Tab Thực nghiệm
+  $("eval-tbody").innerHTML = TIERS.map((t) => {
+    const info = s.tiers[t] || {};
+    const r = info.rules || {};
+    return `<tr>
+      <td><span class="badge badge-${t} mono">${t.toUpperCase()}</span></td>
+      <td class="num mono" style="font-weight:700">${fmtVnd.format(info.alerts || 0)}</td>
+      <td class="num mono">${r.velocity || 0}</td>
+      <td class="num mono">${r.amount_spike || 0}</td>
+      <td class="num mono">${r.new_device || 0}</td>
+      <td class="num mono" style="color:var(--tier-ml)">${r.ml_score || 0}</td>
+      <td class="num mono" style="color:var(--tier-${t})">${fmtMs(info.ttdMedianMs)}</td>
+      <td class="num mono">${fmtMs(info.ttdP95Ms)}</td>
+    </tr>`;
   }).join("");
-  requestAnimationFrame(() => document.querySelectorAll(".bar").forEach((b) => (b.style.width = b.dataset.w + "%")));
-
-  $("lag").textContent = fmtMs(s.pipelineLagMs);
-  $("direct").textContent = (s.via.direct ?? 0).toLocaleString("vi-VN");
-  $("degraded").textContent = (s.decisions.degraded ?? 0).toLocaleString("vi-VN");
-  $("lastbatch").textContent = s.batch.last ? `${hms(s.batch.last.finished_at)} · ${s.batch.last.tx_scanned} gd · ${s.batch.last.finished_at - s.batch.last.started_at} ms` : "chưa chạy";
-  $("sent").textContent = s.notify.sent.toLocaleString("vi-VN");
-  first = false;
 }
 
-function tick() {
-  if (!stats) return;
-  const left = Math.max(0, stats.batch.nextCronAt - (Date.now() + skew));
-  $("countdown").textContent = "lần tới " + String(Math.floor(left / 60000)).padStart(2, "0") + ":" + String(Math.floor(left / 1000) % 60).padStart(2, "0");
+function tickCountdown() {
+  if (!state.stats?.batch?.nextCronAt) return;
+  const left = Math.max(0, state.stats.batch.nextCronAt - (Date.now() + state.skew));
+  const mm = String(Math.floor(left / 60000)).padStart(2, "0");
+  const ss = String(Math.floor(left / 1000) % 60).padStart(2, "0");
+  $("kpi-countdown").textContent = `· cron ${mm}:${ss}`;
 }
-let skew = 0;
 
+let pollTimer = null;
 async function poll() {
-  clearTimeout(timer);
+  clearTimeout(pollTimer);
+  const url = `/stats?windowMin=${state.windowMin}${state.hideBg ? "&hideBg=1" : ""}`;
   try {
-    const res = await fetch("/stats", { cache: "no-store" });
+    const res = await fetch(url, { cache: "no-store" });
     if (!res.ok) throw new Error("HTTP " + res.status);
-    const s = await res.json();
-    skew = s.now - Date.now();
-    render(s);
-    $("live").classList.remove("off");
+    const data = await res.json();
+    state.skew = data.now - Date.now();
+    render(data);
+    $("live-dot").classList.remove("off");
     $("status-text").textContent = "Trực tiếp";
     $("conn-banner").classList.remove("show");
   } catch (err) {
-    $("live").classList.add("off");
+    $("live-dot").classList.add("off");
     $("status-text").textContent = "Mất kết nối";
-    $("conn-text").textContent = `Mất kết nối tới /stats (${err?.message ?? "lỗi mạng"}), đang thử lại…`;
+    $("conn-msg").textContent = `Mất kết nối tới /stats (${err?.message ?? "lỗi mạng"}), đang thử lại…`;
     $("conn-banner").classList.add("show");
   }
-  timer = setTimeout(poll, 1000);
+  pollTimer = setTimeout(poll, 1200);
 }
+
 $("retry-btn").onclick = () => poll();
 poll();
-setInterval(tick, 250);
+setInterval(tickCountdown, 500);
 </script>
 </body>
 </html>

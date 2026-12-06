@@ -14,7 +14,7 @@ Quy ước: thời gian là **mili-giây epoch** (số nguyên), tiền là **VN
 | `GET /tx/probe?accountId=&amount=&deviceId=&site=` | A | – | Như `POST /tx` nhưng nhận qua GET (cho probe Globalping); hỗ trợ `?site=central` (mặc định `edge`) và `?inline=0`. Mặc định `accountId="probe"`, `amount=100000`, `deviceId="probe-device"`, `toAccount="probe-merchant"`; server tự tạo `txId`, `runId = "probe-<YYYYMMDD>"`. Baseline tập trung có route tương ứng |
 | `GET /health` | A | – | `{"ok":true}` |
 | `GET /account/:id/state` | A | có | State hiện tại trong Durable Object (debug): `{"state":...,"seen":<n>}`. Hỗ trợ `?site=central` (mặc định `edge`) |
-| `GET /stats` | B | – | Số liệu tổng hợp cho dashboard (loại các giao dịch/cảnh báo có `run_id` bắt đầu `probe-`) |
+| `GET /stats?windowMin=&hideBg=` | B | – | Số liệu tổng hợp cho dashboard (loại `probe-*`); hỗ trợ `windowMin` (`15`\|`60`\|`1440`, mặc định `15`), `hideBg=1` (ẩn traffic nền simulator), trả thêm `transactions` và `series` theo 12 khoảng thời gian |
 | `GET /alerts?runId=&since=&limit=` | B | – | Cảnh báo mới nhất (`detected_at > since`), `limit` mặc định 50, tối đa 200 |
 | `GET /export?table=&runId=&after=&limit=` | B | có | Xuất `transactions`, `alerts` hoặc `batch_runs` theo trang, `limit` ≤ 1000; trả `{"rows":[...],"next":<con trỏ|null>}` (`transactions` dùng `<received_at>|<tx_id>`, `alerts`/`batch_runs` dùng `<id>`) |
 | `GET /dashboard` | B | – | Trang dashboard (`dashboard.html`) |
