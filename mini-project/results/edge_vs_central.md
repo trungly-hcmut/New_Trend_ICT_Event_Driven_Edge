@@ -4,6 +4,7 @@
 - **Thiết kế đo ghép cặp:** 6 vùng (VN, SG, JP, DE, US, BR) × 4 vòng × 2 site × 4 probe (tổng 192 lượt probe ≤ 200). Ở mỗi vòng, đo `edge` trước rồi đo `central` trên **đúng cùng tập probe** qua `locations: <edgeMeasurementId>`; bỏ vòng 1 (khởi tạo DO) và loại các cặp có `decision = degraded`.
 - **Chỉ số chính (RQ3):** chênh lệch ghép cặp theo từng probe `Δ = central − edge` của header `Server-Timing: do` (thời gian RPC thuần Worker → Durable Object, loại bỏ hoàn toàn nhiễu mạng từ probe tới PoP) và `firstByte` (TTFB).
 - **Hạn chế phương pháp:** chế độ `central` ghim Durable Object tại vùng `apac` (`CENTRAL_LOCATION=apac`), trong khi kết nối TCP/TLS và Worker vẫn vào PoP Cloudflare gần probe nhất. Do đó chênh lệch đo được là cận dưới của lợi ích edge so với một máy chủ tập trung thuần không dùng Anycast.
+- **Lưu ý khi đọc TTFB (§2):** mỗi vòng luôn đo `edge` trước rồi mới đo `central` trên cùng probe, nên lượt `edge` gánh phần khởi tạo kết nối/isolate của probe; TTFB vì thế thiên lệch bất lợi cho edge (ví dụ JP: thời gian DO gần bằng nhau nhưng TTFB edge cao hơn). Chỉ dùng §1 (`Server-Timing: do`) làm số kết luận cho RQ3. Mỗi vùng dùng chung một tài khoản `edge` cho cả 4 probe, nên DO được đặt gần probe gửi giao dịch đầu tiên; điều này giải thích Edge DO p50 ở VN (301 ms) cao hơn central.
 
 ## 1. Thời gian Worker → Durable Object (`Server-Timing: do`) — chỉ số chính RQ3
 
