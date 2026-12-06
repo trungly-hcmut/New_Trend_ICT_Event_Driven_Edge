@@ -1,0 +1,53 @@
+name = "tx-alert"
+main = "src/index.js"
+compatibility_date = "2026-11-01"
+
+# Lưu trữ: D1
+[[d1_databases]]
+binding = "DB"
+database_name = "tx-alert-db"
+database_id = "REPLACE_WITH_D1_ID"
+
+# Đệm giữa edge và tầng stream
+[[queues.producers]]
+binding = "TX_QUEUE"
+queue = "tx-events"
+
+[[queues.consumers]]
+queue = "tx-events"
+max_batch_size = 20
+max_batch_timeout = 1
+max_retries = 5
+
+# State từng tài khoản cho tầng edge
+[[durable_objects.bindings]]
+name = "ACCOUNT"
+class_name = "AccountState"
+
+[[migrations]]
+tag = "v1"
+new_sqlite_classes = ["AccountState"]
+
+# Tầng batch: cron mỗi 5 phút (khớp BATCH_WINDOW_MIN)
+[triggers]
+crons = ["*/5 * * * *"]
+
+[observability]
+enabled = true
+
+[vars]
+INLINE_ENABLED = "1"
+DO_TIMEOUT_MS = "300"
+CENTRAL_LOCATION = "apac"
+NOTIFY_TIERS = "edge,stream,batch"
+NOTIFY_GROUP_MS = "60000"
+BATCH_WINDOW_MIN = "5"
+BATCH_LAG_MS = "10000"
+ML_ENABLED = "1"
+FAULT_QUEUE_SEND_RATE = "0"
+FAULT_CONSUMER_FAIL_RATE = "0"
+FAULT_NOTIFY_FAIL_RATE = "0"
+FAULT_DO_FAIL_RATE = "0"
+
+# Secret (không ghi ở đây): npx wrangler secret put ADMIN_KEY | TELEGRAM_BOT_TOKEN | TELEGRAM_CHAT_ID
+# Chạy local: ghi vào worker/.dev.vars, ví dụ ADMIN_KEY=dev123
