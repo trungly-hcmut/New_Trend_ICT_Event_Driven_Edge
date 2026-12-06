@@ -2,9 +2,9 @@
 // Tự động quay video demo (1920×1080, 30 fps, H.264, +faststart) trên bản deploy thật (Phase D).
 // Xuất SONG SONG trong cùng một lần quay với cùng mốc thời gian (lệch <= ±0.5 s):
 //   1. video/out/demo.mp4                 (không tiếng)
-//   2. video/out/demo_voiced_gemini.mp4   (1 model duy nhất gemini-3.8-flash-tts / Charon, 48 kHz AAC 128k)
-//   3. video/out/demo_voiced_google.mp4   (giọng nam cố định vi-VN-Neural2-D, 48 kHz AAC 128k)
-//   4. video/out/transcript.md (ghi rõ provider/model/voice từng câu), demo.srt, chapters.json, poster.jpg
+//   2. video/out/demo_voiced_google.mp4   (giọng nam cố định vi-VN-Neural2-D, 48 kHz AAC 128k)
+//      Thêm `--providers google,gemini` nếu muốn xuất cả bản demo_voiced_gemini.mp4 (cần hạn mức Gemini TTS).
+//   3. video/out/transcript.md (ghi rõ provider/model/voice từng câu), demo.srt, chapters.json, poster.jpg
 // Cách chạy: node video/record.js --target https://tx-alert.<subdomain>.workers.dev --key <ADMIN_KEY>
 import { parseArgs } from "node:util";
 import { spawn, execFileSync } from "node:child_process";
@@ -54,7 +54,7 @@ const { values: args } = parseArgs({
     "skip-warmup": { type: "boolean", default: false },
     "skip-reset": { type: "boolean", default: false },
     "tts-only": { type: "boolean", default: false },
-    providers: { type: "string", default: "gemini,google" },
+    providers: { type: "string", default: "google" },
   },
   strict: true,
 });
