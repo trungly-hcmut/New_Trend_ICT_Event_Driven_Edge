@@ -1,9 +1,10 @@
 #!/usr/bin/env node
-// Tự động quay video demo (1920×1080, H.264, +faststart) trên bản deploy thật (F5 + F6).
-// Xuất SONG SONG:
-//   1. video/out/demo.mp4                  (không tiếng, để Hiếu tự lồng tiếng nếu muốn)
-//   2. video/out/demo_voiced_<provider>.mp4 (ghép audio TTS đúng mốc, AAC 128k, loudnorm, fade 0.3s)
-//   3. video/out/transcript.md, demo.srt, chapters.json, poster.jpg
+// Tự động quay video demo (1920×1080, 30 fps, H.264, +faststart) trên bản deploy thật (Phase D).
+// Xuất SONG SONG trong cùng một lần quay với cùng mốc thời gian (lệch <= ±0.5 s):
+//   1. video/out/demo.mp4                 (không tiếng)
+//   2. video/out/demo_voiced_gemini.mp4   (1 model duy nhất gemini-3.8-flash-tts / Charon, 48 kHz AAC 128k)
+//   3. video/out/demo_voiced_google.mp4   (giọng nam cố định vi-VN-Neural2-D, 48 kHz AAC 128k)
+//   4. video/out/transcript.md (ghi rõ provider/model/voice từng câu), demo.srt, chapters.json, poster.jpg
 // Cách chạy: node video/record.js --target https://tx-alert.<subdomain>.workers.dev --key <ADMIN_KEY>
 import { parseArgs } from "node:util";
 import { spawn, execFileSync } from "node:child_process";
@@ -49,18 +50,18 @@ const { values: args } = parseArgs({
   options: {
     target: { type: "string" },
     key: { type: "string" },
-    voice: { type: "string", default: "Linh" },
-    rate: { type: "string", default: "185" },
     port: { type: "string", default: "9012" },
     "skip-warmup": { type: "boolean", default: false },
     "skip-reset": { type: "boolean", default: false },
+    "tts-only": { type: "boolean", default: false },
+    providers: { type: "string", default: "gemini,google" },
   },
   strict: true,
 });
 
 const TARGET = args.target?.replace(/\/+$/, "");
 const ADMIN_KEY = args.key;
-if (!TARGET || !ADMIN_KEY) {
+if (!args["tts-only"] && (!TARGET || !ADMIN_KEY)) {
   console.error("Usage: node video/record.js --target <URL> --key <ADMIN_KEY>");
   process.exit(2);
 }
@@ -93,14 +94,14 @@ function readJsonIfExists(p) {
 fs.mkdirSync(OUT, { recursive: true });
 fs.mkdirSync(TTS_DIR, { recursive: true });
 
-// Nạp số liệu thật từ results/ để lời thoại khớp 100% với bảng số liệu cảnh 8
+// Nạp số liệu thật từ results/ để lời thoại cảnh 8 khớp 100%
 const metrics = readJsonIfExists(path.join(RESULTS_DIR, "metrics.json"));
 const inline = readJsonIfExists(path.join(RESULTS_DIR, "inline.json"));
 const gp = readJsonIfExists(path.join(RESULTS_DIR, "edge_vs_central.json"));
 const SCENES = buildScenes({ metrics, inline, gp });
 const ALL_LINES = SCENES.flatMap((s) => s.lines);
 
-// ---------- 1. Tổng hợp trước audio từng câu và đo thời lượng thật ----------
+// ---------- 1. Tổng hợp trước audio (1 model duy nhất mỗi provider, không tự fallback) ----------
 function audioDuration(file) {
   const out = execFileSync("afinfo", [file]).toString();
   const m = /estimated duration:\s*([\d.]+)/.exec(out);
@@ -108,61 +109,71 @@ function audioDuration(file) {
   return Number(m[1]);
 }
 
-function videoDuration(file) {
-  const res = execFileSync(ffmpeg, ["-i", file], { encoding: "utf8", stdio: ["ignore", "pipe", "pipe"] });
-  return res;
-}
-
-function probeDurationSec(file) {
+function probeMedia(file) {
+  let stderr = "";
   try {
     execFileSync(ffmpeg, ["-i", file], { stdio: ["ignore", "pipe", "pipe"] });
   } catch (err) {
-    const stderr = String(err.stderr ?? "");
-    const m = /Duration:\s*(\d+):(\d+):([\d.]+)/.exec(stderr);
-    if (m) return Number(m[1]) * 3600 + Number(m[2]) * 60 + Number(m[3]);
+    stderr = String(err.stderr ?? "");
   }
-  return null;
+  const dm = /Duration:\s*(\d+):(\d+):([\d.]+)/.exec(stderr);
+  const durationSec = dm ? Number(dm[1]) * 3600 + Number(dm[2]) * 60 + Number(dm[3]) : null;
+  const am = /Audio:\s*[^\n]*?(\d+)\s*Hz/.exec(stderr);
+  const sampleRateHz = am ? Number(am[1]) : null;
+  return { durationSec, sampleRateHz };
 }
 
-const providerName = ttsMod.provider ? process.env.TTS_PROVIDER : null;
-const clips = {}; // id -> { file, audioDur, slotDur }
-let usingCloudTts = Boolean(ttsMod.provider);
+const requestedProviders = args.providers.split(",").map((s) => s.trim()).filter(Boolean);
+const activeProviders = [];
+for (const pk of requestedProviders) {
+  const meta = ttsMod.getProviderMeta(pk);
+  if (!meta.hasKey) {
+    throw new Error(`Thiếu API key cho provider "${pk}" trong video/.env`);
+  }
+  activeProviders.push(meta);
+}
 
-if (usingCloudTts) {
-  console.log(`Synthesizing ${ALL_LINES.length} lines with ${ttsMod.providerLabel}...`);
-  for (let i = 0; i < ALL_LINES.length; i++) {
-    const l = ALL_LINES[i];
-    try {
-      const file = await ttsMod.synthesize({ id: l.id, text: l.ttsText });
-      const dur = audioDuration(file);
-      clips[l.id] = { file, audioDur: dur, slotDur: dur + LINE_GAP };
-      console.log(`  [${i + 1}/${ALL_LINES.length}] ${l.id}: ${dur.toFixed(2)}s`);
-    } catch (err) {
-      console.warn(`[warn] TTS ${ttsMod.providerLabel} failed on ${l.id} (${err.message}); falling back to say -v ${args.voice}.`);
-      usingCloudTts = false;
-      break;
+// clipsByProvider[provider][lineId] = { file, audioDur, provider, model, voice }
+const clipsByProvider = {};
+
+async function synthBatch(meta, concurrency) {
+  console.log(`Synthesizing ${ALL_LINES.length} lines with ${meta.label} (concurrency=${concurrency})...`);
+  const map = {};
+  let cursor = 0;
+  async function worker() {
+    while (cursor < ALL_LINES.length) {
+      const idx = cursor++;
+      const l = ALL_LINES[idx];
+      const res = await ttsMod.synthesizeFor(meta.provider, { id: l.id, text: l.ttsText });
+      const dur = audioDuration(res.file);
+      map[l.id] = { ...res, audioDur: dur };
+      console.log(`  [${idx + 1}/${ALL_LINES.length}] ${l.id} (${meta.label}): ${dur.toFixed(2)}s`);
     }
   }
+  await Promise.all(Array.from({ length: concurrency }, () => worker()));
+  return map;
 }
 
-if (!usingCloudTts) {
-  if (!ttsMod.provider) {
-    console.warn(`[warn] No cloud TTS configured in video/.env; falling back to macOS say -v ${args.voice} for timing only.`);
-  }
-  for (const l of ALL_LINES) {
-    const f = path.join(TTS_DIR, `${l.id}.aiff`);
-    const tf = `${f}.txt`;
-    if (!fs.existsSync(f) || !fs.existsSync(tf) || fs.readFileSync(tf, "utf8") !== l.ttsText) {
-      execFileSync("say", ["-v", args.voice, "-r", args.rate, "-o", f, l.ttsText]);
-      fs.writeFileSync(tf, l.ttsText);
-    }
-    const dur = audioDuration(f);
-    clips[l.id] = { file: f, audioDur: dur, slotDur: dur + LINE_GAP };
-  }
+for (const meta of activeProviders) {
+  // Google TTS gọi tối đa 4 request song song; Gemini tuần tự để tránh chạm RPM
+  const conc = meta.provider === "google" ? 4 : 1;
+  clipsByProvider[meta.provider] = await synthBatch(meta, conc);
 }
 
-const estTotal = Object.values(clips).reduce((a, c) => a + c.slotDur, 0);
-console.log(`Prepared ${ALL_LINES.length} audio clips (${usingCloudTts ? ttsMod.providerLabel : `say:${args.voice}`}), estimated ~${Math.round(estTotal)}s.`);
+// Tính slot chung cho mỗi câu = max(audioDur của các provider) + LINE_GAP để mọi bản khớp mốc ±0s
+const slots = {};
+for (const l of ALL_LINES) {
+  const durs = activeProviders.map((m) => clipsByProvider[m.provider][l.id].audioDur);
+  const maxDur = Math.max(...durs);
+  slots[l.id] = { maxDur, slotDur: maxDur + LINE_GAP };
+}
+const estTotal = Object.values(slots).reduce((a, s) => a + s.slotDur, 0) + ALL_LINES.reduce((a, l) => a + (l.after ?? 0), 0);
+console.log(`Prepared ${ALL_LINES.length} lines across [${activeProviders.map((m) => m.label).join(", ")}], estimated ~${Math.round(estTotal)}s.`);
+
+if (args["tts-only"]) {
+  console.log("--tts-only completed successfully.");
+  process.exit(0);
+}
 
 // ---------- 2. Dọn D1 (POST /reset) + Warmup tài khoản Bình và CT ----------
 if (!args["skip-reset"]) {
@@ -176,9 +187,13 @@ if (!args["skip-reset"]) {
 }
 
 const stamp = Date.now().toString(36).slice(-6);
-const anAcc = `v${stamp}-an`;
-const binhAcc = `v${stamp}-binh`;
-const ctAcc = `v${stamp}-ct`;
+const accPrefix = `v${stamp}`;
+const anAcc = `${accPrefix}-an`;
+const binhAcc = `${accPrefix}-binh`;
+const ctAcc = `${accPrefix}-ct`;
+const anDev = `dev-${anAcc}-1`;
+const binhKnownDev = `dev-${binhAcc}-1`;
+const ctDev = `dev-${ctAcc}-1`;
 const runId = `vid-${stamp}`;
 
 async function postTx(payload) {
@@ -192,8 +207,6 @@ async function postTx(payload) {
 
 if (!args["skip-warmup"]) {
   console.log(`Warming up ${binhAcc} and ${ctAcc} (6 txs spaced 15s apart)...`);
-  const binhDev = `dev-${binhAcc}-1`;
-  const ctDev = `dev-${ctAcc}-1`;
   for (let i = 1; i <= 6; i++) {
     const [rb, rc] = await Promise.all([
       postTx({
@@ -202,7 +215,7 @@ if (!args["skip-warmup"]) {
         accountId: binhAcc,
         toAccount: `${binhAcc}-me`,
         amount: 250_000 + i * 20_000,
-        deviceId: binhDev,
+        deviceId: binhKnownDev,
         sentAt: Date.now(),
       }),
       postTx({
@@ -247,24 +260,35 @@ const context = await browser.newContext({
 });
 const page = await context.newPage();
 await page.goto(`http://127.0.0.1:${STAGE_PORT}/`, { waitUntil: "domcontentloaded" });
-await page.evaluate((cfg) => window.stage.init(cfg), { target: TARGET, anAcc, binhAcc, runId });
+await page.evaluate((cfg) => window.stage.init(cfg), { target: TARGET, accPrefix, anDev, runId });
 
-async function findFrame(substr) {
+async function findFrameById(frameId) {
   for (let i = 0; i < 120; i++) {
-    const f = page.frames().find((fr) => fr.url().includes(substr));
-    if (f) {
-      await f.waitForLoadState("domcontentloaded").catch(() => {});
-      return f;
+    const handle = await page.$(`#${frameId}`);
+    if (handle) {
+      const fr = await handle.contentFrame();
+      if (fr && fr.url() && fr.url() !== "about:blank") {
+        await fr.waitForLoadState("domcontentloaded").catch(() => {});
+        return fr;
+      }
     }
     await sleep(100);
   }
-  throw new Error(`Frame not found: ${substr}`);
+  throw new Error(`Frame not found: #${frameId}`);
 }
 
-const walletAn = await findFrame(`acc=${encodeURIComponent(anAcc)}`);
-const walletBinh = await findFrame(`acc=${encodeURIComponent(binhAcc)}`);
-await findFrame("/dashboard");
-await sleep(1500);
+const walletAn = await findFrameById("wallet-an");
+const walletBinh = await findFrameById("wallet-binh");
+const dashFull = await findFrameById("dash-full");
+await findFrameById("dash-split");
+
+// Gắn sẵn thiết bị quen cho An trong localStorage để cảnh 3 đăng nhập là thiết bị quen (không hiện banner mới)
+await walletAn.evaluate(({ anAcc, anDev }) => {
+  sessionStorage.clear();
+  localStorage.setItem("novapay_browser_device_id", anDev);
+  localStorage.setItem("novapay_known_devices", JSON.stringify({ [anAcc]: [anDev] }));
+}, { anAcc, anDev });
+await sleep(1200);
 
 const st = (fn, ...a) => page.evaluate(([fn, a]) => window.stage[fn](...a), [fn, a]);
 
@@ -333,28 +357,99 @@ const actions = {
     });
   },
 
-  async anNormalTx() {
-    await walletAn.locator('button[data-to="me"]').click();
-    await walletAn.locator('button[data-a="200000"]').click();
-    await walletAn.locator("#send").click();
+  // Cảnh 3a: An đăng nhập trên thiết bị quen
+  async anLogin() {
+    await walletAn.locator('button[data-demo="an"]').click();
+    await sleep(350);
+    await walletAn.locator("#pin").fill("123456");
+    await sleep(300);
+    await walletAn.locator("#submit-btn").click();
+    await walletAn.waitForSelector("#act-transfer", { timeout: 10_000 });
   },
 
+  // Cảnh 3b: An chuyển 200.000 ₫ cho Mẹ (luồng 3 bước thật) → ALLOW
+  async anNormalTx() {
+    await walletAn.locator("#act-transfer").click();
+    await sleep(450);
+    await walletAn.locator('.recipient-btn[data-to="me"]').click();
+    await sleep(250);
+    await walletAn.locator("#to-step-amount").click();
+    await sleep(400);
+    await walletAn.locator('.quick-chip[data-amt="200000"]').click();
+    await sleep(300);
+    await walletAn.locator("#to-step-confirm").click();
+    await sleep(600);
+    await walletAn.locator("#confirm-send").click();
+    await walletAn.waitForSelector("#view-success.active", { timeout: 10_000 });
+  },
+
+  // Cảnh 4: An chuyển tiền dồn dập → giao dịch thứ 6 bật bottom sheet OTP 6 ô
   async anBurst() {
-    await walletAn.locator('button[data-to="stranger"]').click();
-    await walletAn.locator('button[data-a="50000"]').click();
+    await walletAn.locator('#view-success [data-go="home"]').click().catch(() => {});
+    await sleep(300);
+    await walletAn.locator("#act-transfer").click();
+    await sleep(250);
+    await walletAn.locator('.recipient-btn[data-to="stranger"]').click();
+    await walletAn.locator("#to-step-amount").click();
+    await sleep(200);
+    await walletAn.locator('.quick-chip[data-amt="50000"]').click();
+    await walletAn.locator("#to-step-confirm").click();
+    await sleep(250);
+    // Gửi 5 lần liên tiếp (tính cả giao dịch 200k trước đó là giao dịch 2..6 trong 60s → giao dịch 6 kích hoạt FLAG + OTP)
     for (let i = 0; i < 6; i++) {
-      await walletAn.locator("#send").click();
+      const otpOpen = await walletAn.locator("#otp-sheet.open").isVisible().catch(() => false);
+      if (otpOpen) break;
+      const inSuccess = await walletAn.locator("#view-success.active").isVisible().catch(() => false);
+      if (inSuccess) {
+        await walletAn.locator('#view-success [data-go="amount"]').click();
+        await sleep(120);
+        await walletAn.locator("#to-step-confirm").click();
+        await sleep(120);
+      }
+      await walletAn.locator("#confirm-send").click();
       await sleep(750);
     }
   },
 
-  async binhTakeover() {
-    await walletBinh.locator("#newdev").click();
+  // Cảnh 5a: Đăng xuất khỏi An, kẻ gian chuyển thiết bị mới và đăng nhập tài khoản Bình → hiện banner thiết bị mới
+  async binhLoginNewDevice() {
+    await walletBinh.evaluate(() => sessionStorage.clear());
+    await walletBinh.locator("#new-device-btn").click();
+    await sleep(500);
+    await walletBinh.locator('button[data-demo="binh"]').click();
+    await sleep(350);
+    await walletBinh.locator("#pin").fill("999999");
     await sleep(300);
-    await walletBinh.locator('button[data-to="stranger"]').click();
-    await walletBinh.locator('button[data-a="20000000"]').click();
+    await walletBinh.locator("#submit-btn").click();
+    await walletBinh.waitForSelector("#new-device-banner.show", { timeout: 10_000 });
+  },
+
+  // Cảnh 5b: Kẻ gian chuyển 20.000.000 ₫ cho Người lạ → BLOCK thật bởi new_device + amount_spike
+  async binhTakeoverTx() {
+    await walletBinh.locator("#act-transfer").click();
+    await sleep(350);
+    await walletBinh.locator('.recipient-btn[data-to="stranger"]').click();
     await sleep(250);
-    await walletBinh.locator("#send").click();
+    await walletBinh.locator("#to-step-amount").click();
+    await sleep(350);
+    await walletBinh.locator('.quick-chip[data-amt="20000000"]').click();
+    await sleep(350);
+    await walletBinh.locator("#to-step-confirm").click();
+    await sleep(600);
+    await walletBinh.locator("#confirm-send").click();
+    await walletBinh.waitForSelector("#view-block.active", { timeout: 10_000 });
+  },
+
+  // Cảnh 6: Mở panel chi tiết bên phải trên giao dịch 20 triệu của Bình (dashboard ?demo=1 đã ẩn traffic nền)
+  async openBinhDetail() {
+    for (let i = 0; i < 20; i++) {
+      const row = dashFull.locator(`#alerts-tbody tr.clickable`, { hasText: binhAcc }).first();
+      if (await row.isVisible().catch(() => false)) {
+        await row.click();
+        break;
+      }
+      await sleep(400);
+    }
   },
 
   async triggerBatch() {
@@ -365,7 +460,8 @@ const actions = {
   },
 
   async sendCardTesting() {
-    const ctDev = `dev-${ctAcc}-1`;
+    // Đóng panel chi tiết cũ để thấy bảng cảnh báo rõ ràng
+    await dashFull.locator("#dt-close").click().catch(() => {});
     for (let i = 1; i <= 4; i++) {
       await postTx({
         txId: `${runId}:ct-p${i}`,
@@ -376,7 +472,7 @@ const actions = {
         deviceId: ctDev,
         sentAt: Date.now(),
       });
-      await sleep(500);
+      await sleep(450);
     }
     await postTx({
       txId: `${runId}:ct-cashout`,
@@ -389,12 +485,23 @@ const actions = {
     });
   },
 
+  async openCtDetail() {
+    for (let i = 0; i < 20; i++) {
+      const row = dashFull.locator(`#alerts-tbody tr.clickable`, { hasText: ctAcc }).first();
+      if (await row.isVisible().catch(() => false)) {
+        await row.click();
+        break;
+      }
+      await sleep(400);
+    }
+  },
+
   async loadResults() {
     await st("loadResults");
   },
 };
 
-// ---------- 7. Chạy 9 cảnh theo đúng thời lượng clip ----------
+// ---------- 7. Chạy 9 cảnh theo đúng thời lượng slot chung ----------
 const chapters = [];
 const transcriptEntries = [];
 
@@ -416,8 +523,8 @@ try {
         ? Promise.resolve().then(() => actions[line.do.action]()).catch((e) => console.warn(`Action ${line.do.action} warn:`, e.message))
         : Promise.resolve();
 
-      const clip = clips[line.id];
-      const durSec = clip.slotDur + (line.after ?? 0);
+      const slot = slots[line.id];
+      const durSec = slot.slotDur + (line.after ?? 0);
       await Promise.all([actionPromise, sleep(Math.round(durSec * 1000))]);
 
       if (!posterTaken && scene.id === "06-tiers" && line.id === "s06-3") {
@@ -432,11 +539,10 @@ try {
         id: line.id,
         startSec,
         endSec,
-        audioDur: clip.audioDur,
         slotSec: endSec - startSec,
-        audioFile: clip.file,
         text: line.text,
         ttsText: line.ttsText,
+        clips: Object.fromEntries(activeProviders.map((m) => [m.provider, clipsByProvider[m.provider][line.id]])),
       });
     }
   }
@@ -453,31 +559,32 @@ try {
 
 const totalSec = recSec();
 
-// ---------- 8. Ghép bản CÓ TIẾNG (demo_voiced_<provider>.mp4) bằng ffmpeg ----------
-let outVoiced = null;
-if (usingCloudTts && providerName) {
-  outVoiced = path.join(OUT, `demo_voiced_${providerName}.mp4`);
+// ---------- 8. Ghép bản CÓ TIẾNG cho từng provider (đúng 48 kHz AAC 128k) ----------
+const voicedOutputs = [];
+for (const meta of activeProviders) {
+  const outVoiced = path.join(OUT, `demo_voiced_${meta.provider}.mp4`);
   const inputs = ["-i", outSilent];
   const filters = [];
   const mixInputs = [];
 
   transcriptEntries.forEach((e, idx) => {
-    inputs.push("-i", e.audioFile);
+    const c = e.clips[meta.provider];
+    inputs.push("-i", c.file);
     const inputIdx = idx + 1;
     const delayMs = Math.max(0, Math.round(e.startSec * 1000));
-    const fadeOutSt = Math.max(0, e.audioDur - 0.3).toFixed(3);
+    const fadeOutSt = Math.max(0, c.audioDur - 0.3).toFixed(3);
     filters.push(
       `[${inputIdx}:a]aresample=48000,aformat=channel_layouts=mono,afade=t=in:st=0:d=0.3,afade=t=out:st=${fadeOutSt}:d=0.3,adelay=${delayMs}|${delayMs}[a${idx}]`,
     );
     mixInputs.push(`[a${idx}]`);
   });
 
-  // Trộn toàn bộ câu đúng mốc thời gian, chuẩn hoá loudness EBU R128 (-16 LUFS) và đệm im lặng tới hết video
+  // loudnorm có thể tự nội suy lên 96 kHz → ép aresample=48000 và -ar 48000 để xuất đúng 48 kHz
   filters.push(
-    `${mixInputs.join("")}amix=inputs=${transcriptEntries.length}:duration=longest:dropout_transition=0:normalize=0,loudnorm=I=-16:TP=-1.5:LRA=11,apad[aout]`,
+    `${mixInputs.join("")}amix=inputs=${transcriptEntries.length}:duration=longest:dropout_transition=0:normalize=0,loudnorm=I=-16:TP=-1.5:LRA=11,aresample=48000,apad[aout]`,
   );
 
-  console.log(`Muxing voiced video -> ${outVoiced} (${ttsMod.providerLabel})...`);
+  console.log(`Muxing voiced video -> ${outVoiced} (${meta.label})...`);
   execFileSync(
     ffmpeg,
     [
@@ -489,6 +596,8 @@ if (usingCloudTts && providerName) {
       "-map", "[aout]",
       "-c:v", "copy",
       "-c:a", "aac",
+      "-ar", "48000",
+      "-ac", "1",
       "-b:a", "128k",
       "-shortest",
       "-movflags", "+faststart",
@@ -496,15 +605,16 @@ if (usingCloudTts && providerName) {
     ],
     { stdio: "inherit" },
   );
+  voicedOutputs.push({ meta, path: outVoiced });
 }
 
-// ---------- 9. Xuất transcript.md, demo.srt, chapters.json ----------
+// ---------- 9. Xuất transcript.md (ghi rõ provider/model/voice từng câu), demo.srt, chapters.json ----------
 const transcriptMd = [
-  "# Transcript video demo (khớp mốc bản không tiếng và bản lồng tiếng TTS)",
+  "# Transcript video demo (khớp mốc bản không tiếng và các bản lồng tiếng)",
   "",
-  `- **Target:** \`${TARGET}\` · **Thời lượng:** ${fmtClock(totalSec)} · **Ngày quay:** ${new Date().toISOString().slice(0, 10)}`,
+  `- **Target:** \`${TARGET}\` · **Thời lượng:** ${fmtClock(totalSec)} (${totalSec.toFixed(2)} s) · **Ngày quay:** ${new Date().toISOString().slice(0, 10)}`,
   `- **Bản không tiếng:** \`video/out/demo.mp4\` (1920×1080, 30 fps, H.264, \`+faststart\`)`,
-  outVoiced ? `- **Bản có tiếng TTS (${ttsMod.providerLabel}):** \`video/out/${path.basename(outVoiced)}\` (AAC 128 kbps, loudnorm -16 LUFS)` : "",
+  ...voicedOutputs.map((v) => `- **Bản có tiếng (${v.meta.label}):** \`video/out/${path.basename(v.path)}\` (AAC 128 kbps, 48 kHz mono, loudnorm -16 LUFS)`),
   "",
   ...SCENES.flatMap((scene) => {
     const items = transcriptEntries.filter((e) => e.sceneId === scene.id);
@@ -512,7 +622,15 @@ const transcriptMd = [
     return [
       `## ${chap?.timecode ?? "00:00"} — ${scene.title}`,
       "",
-      ...items.map((e) => `- **\`${fmtClock(e.startSec)} – ${fmtClock(e.endSec)}\`** (${e.id}, audio ${e.audioDur.toFixed(2)}s / slot ${e.slotSec.toFixed(2)}s): ${e.text}`),
+      ...items.map((e) => {
+        const metaCols = activeProviders
+          .map((m) => {
+            const c = e.clips[m.provider];
+            return `${c.provider}/${c.model}/${c.voice} ${c.audioDur.toFixed(2)}s`;
+          })
+          .join(" · ");
+        return `- **\`${fmtClock(e.startSec)} – ${fmtClock(e.endSec)}\`** (${e.id}, slot ${e.slotSec.toFixed(2)}s · ${metaCols}): ${e.text}`;
+      }),
       "",
     ];
   }),
@@ -526,31 +644,43 @@ fs.writeFileSync(path.join(OUT, "demo.srt"), srt);
 
 fs.writeFileSync(path.join(OUT, "chapters.json"), JSON.stringify({ durationSec: Math.round(totalSec), chapters }, null, 2) + "\n");
 
-// ---------- 10. Tự kiểm F6 (thời lượng hai bản, không cắt / không chồng) ----------
-const silentDur = probeDurationSec(outSilent);
-const voicedDur = outVoiced ? probeDurationSec(outVoiced) : null;
+// ---------- 10. Tự kiểm D2/D3 (thời lượng <= 4 phút, 1 model/giọng duy nhất, 48 kHz, |Δ| <= 0.5s, 0 cắt/chồng) ----------
+const silentInfo = probeMedia(outSilent);
 const silentMb = (fs.statSync(outSilent).size / (1024 * 1024)).toFixed(2);
-const voicedMb = outVoiced ? (fs.statSync(outVoiced).size / (1024 * 1024)).toFixed(2) : null;
 
-console.log("\n=== Video self-check (F6) ===");
-console.log(`Silent : ${outSilent} (${silentMb} MB, ${silentDur?.toFixed(2)}s)`);
-if (outVoiced) {
-  const diff = silentDur != null && voicedDur != null ? Math.abs(silentDur - voicedDur) : null;
-  console.log(`Voiced : ${outVoiced} (${voicedMb} MB, ${voicedDur?.toFixed(2)}s, |Δ|=${diff?.toFixed(2)}s)`);
+console.log("\n=== Video self-check (Phase D) ===");
+console.log(`Silent : ${outSilent} (${silentMb} MB, ${silentInfo.durationSec?.toFixed(2)}s)`);
+
+let failed = false;
+if (silentInfo.durationSec != null && silentInfo.durationSec > 240) {
+  console.error(`FAIL: video duration ${silentInfo.durationSec.toFixed(2)}s > 240s (4 min limit)`);
+  failed = true;
 }
-console.log("Line timing check (id | start | audioDur | slot | status):");
-let overlaps = 0;
-let clipped = 0;
-for (let i = 0; i < transcriptEntries.length; i++) {
-  const e = transcriptEntries[i];
-  const next = transcriptEntries[i + 1];
-  const isClipped = e.audioDur > e.slotSec;
-  const isOverlap = next ? e.startSec + e.audioDur > next.startSec : false;
-  if (isClipped) clipped++;
-  if (isOverlap) overlaps++;
+
+for (const v of voicedOutputs) {
+  const info = probeMedia(v.path);
+  const mb = (fs.statSync(v.path).size / (1024 * 1024)).toFixed(2);
+  const diff = silentInfo.durationSec != null && info.durationSec != null ? Math.abs(silentInfo.durationSec - info.durationSec) : null;
+  const modelsUsed = new Set(transcriptEntries.map((e) => `${e.clips[v.meta.provider].model}/${e.clips[v.meta.provider].voice}`));
+  let clipped = 0;
+  let overlaps = 0;
+  for (let i = 0; i < transcriptEntries.length; i++) {
+    const e = transcriptEntries[i];
+    const next = transcriptEntries[i + 1];
+    const dur = e.clips[v.meta.provider].audioDur;
+    if (dur > e.slotSec) clipped++;
+    if (next && e.startSec + dur > next.startSec) overlaps++;
+  }
   console.log(
-    `  ${e.id.padEnd(6)} | ${e.startSec.toFixed(2).padStart(6)}s | ${e.audioDur.toFixed(2).padStart(6)}s | ${e.slotSec.toFixed(2).padStart(6)}s | ${isClipped ? "CLIP" : isOverlap ? "OVERLAP" : "OK"}`,
+    `Voiced : ${v.path} (${mb} MB, ${info.durationSec?.toFixed(2)}s, |Δ|=${diff?.toFixed(2)}s, sr=${info.sampleRateHz}Hz, uniqueVoice=${modelsUsed.size} [${[...modelsUsed].join(",")}], clipped=${clipped}, overlaps=${overlaps})`,
   );
+  if (modelsUsed.size !== 1 || info.sampleRateHz !== 48000 || (diff != null && diff > 0.5) || clipped > 0 || overlaps > 0) {
+    failed = true;
+  }
 }
-console.log(`Summary: clipped=${clipped}, overlaps=${overlaps}`);
-if (clipped > 0 || overlaps > 0) process.exit(1);
+
+if (failed) {
+  console.error("Video self-check FAILED!");
+  process.exit(1);
+}
+console.log("Video self-check PASS!");

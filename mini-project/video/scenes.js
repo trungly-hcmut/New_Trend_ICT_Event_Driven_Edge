@@ -1,4 +1,4 @@
-// Kịch bản 9 cảnh cho video demo (đọc số thật từ results/*.json khi dựng lời thoại, không gõ tay số sai).
+// Kịch bản 9 cảnh cho video demo (tổng thời lượng <= 4 phút, đọc số thật từ results/*.json).
 // Chữ hiển thị (transcript/SRT) tách với câu gửi TTS qua bảng thay thế PRONUNCIATION.
 
 const DIGITS = ["không", "một", "hai", "ba", "bốn", "năm", "sáu", "bảy", "tám", "chín"];
@@ -51,7 +51,6 @@ export function msToViWords(ms) {
   return `${decimalToVi(ms / 60_000, 1)} phút`;
 }
 
-// Bảng thay thế dành riêng cho TTS (chữ hiển thị giữ nguyên). Tên tầng Edge/Stream/Batch giữ nguyên tiếng Anh.
 export const PRONUNCIATION = [
   [/\bTTD\b/g, "thời gian phát hiện"],
   [/\bD1\b/g, "Đê một"],
@@ -62,7 +61,7 @@ export const PRONUNCIATION = [
   [/\bFLAG\b/g, "cảnh báo"],
   [/\bBLOCK\b/g, "chặn"],
   [/\bAPAC\b/g, "châu Á Thái Bình Dương"],
-  [/\bServer-Timing\b/g, "Server Timing"],
+  [/\bNovaPay\b/g, "Nô-va Pây"],
 ];
 
 export function toTtsText(displayText) {
@@ -82,7 +81,6 @@ export function buildScenes({ metrics = null, inline = null, gp = null } = {}) {
   const ctOnly = metrics?.tiers?.edge?.cardTesting?.mlOnlyCases ?? null;
   const ctTotal = metrics?.tiers?.edge?.cardTesting?.totalCases ?? null;
 
-  // Tìm vùng xa APAC có lợi ích lớn nhất từ Globalping ghép cặp (nếu có)
   let gpSentence = "đo ghép cặp đa vùng qua Globalping cho thấy đặt state tại biên giảm rõ thời gian gọi Durable Object ở các khu vực xa trung tâm APAC.";
   if (gp?.regions?.length) {
     const remote = gp.regions.filter((r) => ["DE", "US", "BR"].includes(r.region) && r.pairedDiff?.doMs?.median != null);
@@ -92,7 +90,7 @@ export function buildScenes({ metrics = null, inline = null, gp = null } = {}) {
       const regionName = { DE: "Đức", US: "Mỹ", BR: "Brazil" }[top.region] ?? top.region;
       const diffMs = Math.round(top.pairedDiff.doMs.median);
       if (diffMs > 10) {
-        gpSentence = `đo ghép cặp cùng probe trên sáu vùng qua Globalping cho thấy đặt state tại biên giảm tới ${numToVi(diffMs)} mi-li giây ở khu vực ${regionName} so với đặt tập trung tại APAC.`;
+        gpSentence = `đo ghép cặp sáu vùng qua Globalping cho thấy đặt state tại biên giảm tới ${numToVi(diffMs)} mi-li giây ở khu vực ${regionName} so với đặt tập trung tại APAC.`;
       }
     }
   }
@@ -101,9 +99,9 @@ export function buildScenes({ metrics = null, inline = null, gp = null } = {}) {
   const streamSpoken = streamTxMs != null ? `khoảng ${msToViWords(streamTxMs)}` : "vài giây";
   const batchSpoken = batchTxMs != null ? `khoảng ${msToViWords(batchTxMs)}` : "vài phút";
   const warmSpoken = warmDoMs != null ? `chỉ ${msToViWords(warmDoMs)}` : "chỉ hơn mười mi-li giây";
-  const coldSpoken = coldDoMs != null ? `, trong khi lần khởi tạo đầu tiên mất khoảng ${msToViWords(coldDoMs)}` : "";
+  const coldSpoken = coldDoMs != null ? `, trong khi khởi tạo lần đầu mất ${msToViWords(coldDoMs)}` : "";
   const ctSpoken = ctOnly != null && ctTotal != null
-    ? `Riêng kịch bản thử thẻ có ${numToVi(ctOnly)} trên ${numToVi(ctTotal)} vụ chỉ mô hình phát hiện được.`
+    ? `Riêng kịch bản thử thẻ có ${numToVi(ctOnly)} trên ${numToVi(ctTotal)} vụ chỉ mô hình bắt được.`
     : "";
 
   const scenes = [
@@ -118,7 +116,7 @@ export function buildScenes({ metrics = null, inline = null, gp = null } = {}) {
         },
         {
           id: "s01-2",
-          text: "Bài toán đặt ra là phát hiện gian lận càng sớm càng tốt, thậm chí trước khi tiền rời tài khoản, đồng thời đo lường công bằng giữa ba tầng xử lý bằng cùng một bộ luật dùng chung.",
+          text: "Mục tiêu là chặn gian lận ngay trước khi tiền rời tài khoản, đồng thời đo lường công bằng giữa ba tầng bằng cùng một bộ luật dùng chung.",
           do: { mode: "title", title: { highlight: "all" } },
         },
       ],
@@ -129,55 +127,52 @@ export function buildScenes({ metrics = null, inline = null, gp = null } = {}) {
       lines: [
         {
           id: "s02-1",
-          text: "Ở tầng Edge, Cloudflare Worker gọi Durable Object theo từng tài khoản để chấm điểm và quyết định ngay bên trong request HTTP, chỉ trong vài chục mi-li giây.",
+          text: "Ở tầng Edge, Cloudflare Worker gọi Durable Object theo từng tài khoản để chấm điểm ngay trong request HTTP, chỉ trong vài chục mi-li giây.",
           do: { mode: "title", title: { kicker: "KIẾN TRÚC HỆ THỐNG · 3 TẦNG XỬ LÝ", heading: "Cùng một bộ luật — ba thời điểm phát hiện", sub: "Worker + Durable Object → Queue Consumer → Cron Batch Replay", highlight: "edge" } },
         },
         {
           id: "s02-2",
-          text: "Sau khi trả lời người dùng, sự kiện đi qua Cloudflare Queue tới tầng Stream, nơi consumer lưu vào D1 và dựng lại lịch sử để chạy lại đúng bộ luật đó.",
+          text: "Sau đó sự kiện đi qua Cloudflare Queue tới tầng Stream để lưu D1 và kiểm tra lại, còn tầng Batch chạy cron mỗi năm phút có watermark mười giây để đối chiếu toàn vẹn.",
           do: { mode: "title", title: { highlight: "stream" } },
-        },
-        {
-          id: "s02-3",
-          text: "Cuối cùng, tầng Batch chạy định kỳ bằng cron mỗi năm phút với watermark mười giây, quét lại toàn bộ cửa sổ giao dịch trong D1 để đối chiếu.",
-          do: { mode: "title", title: { highlight: "batch" } },
         },
       ],
     },
     {
       id: "03-normal",
-      title: "Giao dịch bình thường",
+      title: "Đăng nhập & giao dịch bình thường",
       lines: [
         {
           id: "s03-1",
-          text: "Bây giờ chúng ta quan sát hệ thống đang chạy thật trên Cloudflare. Bên phải là simulator phát lưu lượng nền, bên trái là ví điện tử của tài khoản An.",
+          text: "Bây giờ chúng ta quan sát hệ thống chạy thật trên Cloudflare. Bên trái là ví demo NovaPay, bên phải là simulator đang phát lưu lượng nền.",
           do: { mode: "phone", action: "startDemoSim" },
         },
         {
           id: "s03-2",
-          text: "An chuyển hai trăm nghìn đồng cho Mẹ. Giao dịch được chấp nhận ngay với trạng thái ALLOW, response trả về thời gian phản hồi và mã PoP xử lý.",
-          do: { action: "anNormalTx" },
-          after: 1.0,
+          text: "An đăng nhập vào NovaPay trên thiết bị quen thuộc để vào màn hình chính quản lý số dư.",
+          do: { action: "anLogin" },
+          after: 0.5,
         },
         {
           id: "s03-3",
-          text: "Durable Object của An lưu lại lịch sử giao dịch và thiết bị quen ngay tại biên, sẵn sàng kiểm tra các giao dịch kế tiếp.",
+          text: "An chọn chuyển hai trăm nghìn đồng cho Mẹ, xác nhận giao dịch và được chấp nhận ngay với trạng thái ALLOW.",
+          do: { action: "anNormalTx" },
+          after: 0.8,
         },
       ],
     },
     {
       id: "04-burst",
-      title: "Giao dịch dồn dập",
+      title: "Giao dịch dồn dập (OTP)",
       lines: [
         {
           id: "s04-1",
-          text: "Tiếp theo, An bấm chuyển tiền liên tục nhiều lần trong vài giây để mô phỏng tấn công dồn dập.",
+          text: "Tiếp theo, An thực hiện chuyển tiền liên tục nhiều lần trong vài giây để mô phỏng hành vi dồn dập.",
           do: { mode: "phone", action: "anBurst" },
         },
         {
           id: "s04-2",
-          text: "Ngay tại giao dịch thứ sáu trong vòng một phút, tầng Edge lập tức trả về trạng thái FLAG và yêu cầu xác minh OTP ngay trong response, trước khi tiền được chuyển đi.",
-          after: 1.2,
+          text: "Ngay tại giao dịch thứ sáu trong một phút, tầng Edge trả về FLAG và bật bảng nhập mã OTP sáu số cùng lý do rõ ràng ngay trên ứng dụng.",
+          after: 1.0,
         },
       ],
     },
@@ -187,41 +182,43 @@ export function buildScenes({ metrics = null, inline = null, gp = null } = {}) {
       lines: [
         {
           id: "s05-1",
-          text: "Chuyển sang kịch bản chiếm đoạt tài khoản. Tài khoản Bình đã có lịch sử giao dịch ổn định trước đó.",
-          do: { mode: "split" },
+          text: "Chuyển sang kịch bản chiếm đoạt tài khoản. Kẻ gian chuyển sang một thiết bị mới rồi đăng nhập vào tài khoản của Bình.",
+          do: { mode: "split", action: "binhLoginNewDevice" },
+          after: 0.6,
         },
         {
           id: "s05-2",
-          text: "Kẻ gian đăng nhập trên một điện thoại mới, chọn người nhận là Người lạ và chuyển hai mươi triệu đồng.",
-          do: { action: "binhTakeover" },
-          after: 1.0,
+          text: "Ứng dụng lập tức hiện thông báo đăng nhập từ thiết bị mới. Kẻ gian chọn Người lạ và chuyển hai mươi triệu đồng.",
+          do: { action: "binhTakeoverTx" },
+          after: 0.6,
         },
         {
           id: "s05-3",
-          text: "Hai luật thiết bị lạ và số tiền bất thường cùng kích hoạt. Tầng Edge lập tức chặn đứng giao dịch với trạng thái BLOCK, đồng thời cảnh báo xuất hiện trên dashboard bên phải.",
-          after: 1.2,
+          text: "Luật thiết bị lạ và số tiền bất thường cùng kích hoạt. Tầng Edge chặn đứng giao dịch ngay lập tức và đẩy cảnh báo lên bảng giám sát bên phải.",
+          after: 1.0,
         },
       ],
     },
     {
       id: "06-tiers",
-      title: "So sánh 3 tầng",
+      title: "Bảng giám sát 3 tầng",
       lines: [
         {
           id: "s06-1",
-          text: "Mở toàn màn hình dashboard để so sánh trực tiếp ba tầng trên cùng một giao dịch.",
-          do: { mode: "dash", spotlight: { x: 20, y: 245, w: 1035, h: 325 } },
+          text: "Mở toàn màn hình bảng giám sát với chế độ ẩn lưu lượng nền để theo dõi rõ các giao dịch của An và Bình.",
+          do: { mode: "dash", action: "openBinhDetail" },
+          after: 0.6,
         },
         {
           id: "s06-2",
-          text: "Trong bảng giao dịch bị cảnh báo gần nhất, tầng Edge phát hiện chỉ trong vài chục mi-li giây, tầng Stream mất vài giây qua Queue, còn cột Batch vẫn đang chờ chu kỳ.",
-          after: 0.8,
+          text: "Bấm vào giao dịch hai mươi triệu của Bình để mở bảng chi tiết bên phải, hiển thị dòng thời gian ba tầng, các luật kích hoạt, điểm ML, thiết bị và điểm biên.",
+          after: 0.6,
         },
         {
           id: "s06-3",
-          text: "Khi kích hoạt quét batch sau ngưỡng watermark, cột Batch lập tức cập nhật cùng tập cảnh báo nhưng trễ hơn rất nhiều so với Edge và Stream.",
+          text: "Khi chạy quét Batch sau ngưỡng watermark, cột Batch và dòng thời gian lập tức cập nhật cùng tập cảnh báo nhưng trễ hơn rất nhiều so với Edge và Stream.",
           do: { action: "triggerBatch" },
-          after: 1.5,
+          after: 1.4,
         },
       ],
     },
@@ -231,13 +228,15 @@ export function buildScenes({ metrics = null, inline = null, gp = null } = {}) {
       lines: [
         {
           id: "s07-1",
-          text: "Một hạn chế của luật cố định là kịch bản thử thẻ, gồm bốn giao dịch nhỏ liên tiếp rồi một giao dịch lớn vừa phải dưới ngưỡng năm lần trên cùng thiết bị quen.",
-          do: { mode: "dash", action: "sendCardTesting", spotlight: { x: 1065, y: 245, w: 515, h: 375 } },
+          text: "Với kịch bản thử thẻ gồm bốn giao dịch nhỏ rồi một giao dịch trung bình trên thiết bị quen, cả ba luật cố định đều bỏ sót.",
+          do: { mode: "dash", action: "sendCardTesting" },
+          after: 0.8,
         },
         {
           id: "s07-2",
-          text: "Cả ba luật cố định đều bỏ sót ca này, nhưng mô hình hồi quy logistic kết hợp đồng thời tỉ lệ số tiền, mật độ sáu mươi giây và khoảng cách thời gian đã bắt được và đẩy nhãn mô hình lên luồng cảnh báo.",
-          after: 1.5,
+          text: "Mô hình hồi quy logistic kết hợp tỉ lệ số tiền, mật độ và khoảng cách thời gian đã phát hiện đúng ca này và hiển thị nhãn mô hình ML ngay trên bảng cảnh báo.",
+          do: { action: "openCtDetail" },
+          after: 1.2,
         },
       ],
     },
@@ -247,13 +246,13 @@ export function buildScenes({ metrics = null, inline = null, gp = null } = {}) {
       lines: [
         {
           id: "s08-1",
-          text: `Tổng hợp thực nghiệm chính thức với ba seed độc lập cho thấy trung vị thời gian phát hiện theo giao dịch ở Edge là ${edgeSpoken}, Stream là ${streamSpoken}, còn Batch theo cron là ${batchSpoken}. ${ctSpoken}`.trim(),
+          text: `Thực nghiệm chính thức với ba seed độc lập cho thấy trung vị thời gian phát hiện theo giao dịch ở Edge là ${edgeSpoken}, Stream là ${streamSpoken}, còn Batch theo cron là ${batchSpoken}. ${ctSpoken}`.trim(),
           do: { mode: "results", action: "loadResults" },
         },
         {
           id: "s08-2",
           text: `Chi phí kiểm tra inline trên Durable Object đã ấm ${warmSpoken}${coldSpoken}. Ngoài ra, ${gpSentence}`,
-          after: 1.2,
+          after: 1.0,
         },
       ],
     },
@@ -263,9 +262,9 @@ export function buildScenes({ metrics = null, inline = null, gp = null } = {}) {
       lines: [
         {
           id: "s09-1",
-          text: "Tóm lại, đưa kiểm tra trạng thái và mô hình nhẹ ra tầng Edge giúp chặn gian lận ngay trong request mà vẫn giữ đường ống Stream và Batch làm lớp đối chiếu bền vững. Cảm ơn thầy và các bạn đã theo dõi.",
+          text: "Tóm lại, đưa kiểm tra trạng thái và mô hình nhẹ ra tầng Edge giúp chặn gian lận tức thì trong request, kết hợp Stream và Batch làm lớp đối chiếu bền vững. Cảm ơn thầy và các bạn đã theo dõi.",
           do: { mode: "title", title: { kicker: "TỔNG KẾT · CẢM ƠN ĐÃ THEO DÕI", heading: "Edge · Stream · Batch — Ba lớp bảo vệ bổ trợ nhau", sub: "Chặn tức thì tại Edge · Bền vững ở Stream · Toàn vẹn ở Batch", highlight: "all" } },
-          after: 1.5,
+          after: 1.2,
         },
       ],
     },

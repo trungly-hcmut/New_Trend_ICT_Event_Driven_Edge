@@ -3,13 +3,11 @@
 <head>
 <meta charset="utf-8">
 <title>Sân khấu quay video · Cảnh báo giao dịch đáng ngờ tại edge</title>
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700&family=JetBrains+Mono:wght@400;600&family=Space+Grotesk:wght@600;700&display=swap" rel="stylesheet">
 <style>
   :root {
-    --font: 'Be Vietnam Pro', system-ui, -apple-system, sans-serif;
-    --display: 'Space Grotesk', 'Be Vietnam Pro', sans-serif;
-    --mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, monospace;
+    --font: 'Inter', 'Be Vietnam Pro', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+    --display: 'Inter', 'Be Vietnam Pro', system-ui, -apple-system, sans-serif;
+    --mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
     --bg: #060a13;
     --surface: #0b1322;
     --surface-2: #111b2e;
@@ -506,13 +504,13 @@ const fmtMs = (ms) => ms == null ? "—" : ms < 1000 ? `${Math.round(ms)} ms` : 
 const fmtPct = (v) => v == null ? "—" : `${(v * 100).toFixed(1)}%`;
 
 window.stage = {
-  init({ target, anAcc, binhAcc, runId }) {
+  init({ target, accPrefix, anDev, runId }) {
     const clean = target.replace(/\/+$/, "");
     $("env-url").textContent = new URL(clean).hostname;
-    $("wallet-an").src = `${clean}/?acc=${encodeURIComponent(anAcc)}&name=An&run=${encodeURIComponent(runId)}`;
-    $("wallet-binh").src = `${clean}/?acc=${encodeURIComponent(binhAcc)}&name=${encodeURIComponent("Bình")}&run=${encodeURIComponent(runId)}`;
-    $("dash-split").src = `${clean}/dashboard`;
-    $("dash-full").src = `${clean}/dashboard`;
+    $("wallet-an").src = `${clean}/login?accPrefix=${encodeURIComponent(accPrefix)}&run=${encodeURIComponent(runId)}&dev=${encodeURIComponent(anDev)}`;
+    $("wallet-binh").src = `${clean}/login?accPrefix=${encodeURIComponent(accPrefix)}&run=${encodeURIComponent(runId)}`;
+    $("dash-split").src = `${clean}/dashboard?demo=1`;
+    $("dash-full").src = `${clean}/dashboard?demo=1`;
   },
 
   setStep(num, total, title) {
