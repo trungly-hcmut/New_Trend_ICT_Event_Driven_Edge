@@ -8,6 +8,7 @@ import { createRng } from "./lib/rng.js";
 import { generateAccounts, generateWarmup, generateNormalTraffic } from "./lib/accounts.js";
 import { generateScenarios, summarizeSchedule } from "./scenarios/index.js";
 import { dispatchSchedule } from "./lib/sender.js";
+import { runDemoLoop } from "./scenarios/demo.js";
 
 const SCENARIOS = new Set([
   "mixed",
@@ -132,6 +133,10 @@ export function writeRunFiles(outDir, { meta, accounts, scheduled, clientRecords
 }
 
 export async function runSimulation(cfg) {
+  if (cfg.scenario === "demo") {
+    await runDemoLoop(cfg);
+    return null;
+  }
   const startedAt = Date.now();
   const baseTs = cfg.dryRun ? DRY_RUN_START_MS : startedAt;
   const runId = formatRunId(baseTs, cfg.seed);
