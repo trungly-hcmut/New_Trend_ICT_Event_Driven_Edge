@@ -6,7 +6,7 @@ compatibility_date = "2026-11-01"
 [[d1_databases]]
 binding = "DB"
 database_name = "tx-alert-db"
-database_id = "2970cf63-5b44-4e3c-a1c4-aab5f131808b"
+database_id = "fd14b3a9-0800-4ae0-98ac-159b513718c4"
 
 # Đệm giữa edge và tầng stream
 [[queues.producers]]

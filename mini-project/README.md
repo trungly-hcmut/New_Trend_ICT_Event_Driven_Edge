@@ -9,8 +9,8 @@ Giả lập giao dịch ví điện tử, phát hiện giao dịch đáng ngờ 
 | `batch` | Cron (`*/5 * * * *`) replay D1 có watermark lùi 10 s | Theo chu kỳ (hàng phút) |
 
 Bản deploy hiện tại:
-- **Dashboard:** https://tx-alert.edge-clickstream-demo.workers.dev/dashboard
-- **Ví mô phỏng:** https://tx-alert.edge-clickstream-demo.workers.dev/
+- **Dashboard:** https://tx-alert.buiminhhien001.workers.dev/dashboard
+- **Ví mô phỏng:** https://tx-alert.buiminhhien001.workers.dev/
 - **Landing page:** [index.html](index.html)
 
 ## Câu hỏi nghiên cứu
@@ -91,14 +91,14 @@ node ml/train.js                 # xuất worker/src/shared/model/model.json và
 ```bash
 cd mini-project
 # Thí nghiệm chính thức 3 seed (42, 43, 44) chờ cron thật trên bản deploy:
-bash scripts/reproduce.sh --target https://tx-alert.edge-clickstream-demo.workers.dev --key <ADMIN_KEY>
+bash scripts/reproduce.sh --target https://tx-alert.buiminhhien001.workers.dev --key <ADMIN_KEY>
 
 # Chi phí inline & kiểm thử đồng thời trên bản deploy:
-node eval/inline_cost.js --target https://tx-alert.edge-clickstream-demo.workers.dev
-node eval/concurrency.js --target https://tx-alert.edge-clickstream-demo.workers.dev --key <ADMIN_KEY>
+node eval/inline_cost.js --target https://tx-alert.buiminhhien001.workers.dev
+node eval/concurrency.js --target https://tx-alert.buiminhhien001.workers.dev --key <ADMIN_KEY>
 
 # So sánh đa vùng Globalping:
-node eval/globalping.js --target https://tx-alert.edge-clickstream-demo.workers.dev
+node eval/globalping.js --target https://tx-alert.buiminhhien001.workers.dev
 
 # Chịu lỗi & tương đương baseline (chạy local):
 node eval/faults.js
@@ -109,7 +109,7 @@ node eval/equivalence.js
 
 ```bash
 cd mini-project
-node video/record.js --target https://tx-alert.edge-clickstream-demo.workers.dev --key <ADMIN_KEY>
+node video/record.js --target https://tx-alert.buiminhhien001.workers.dev --key <ADMIN_KEY>
 # Đầu ra tại video/out/: demo.mp4 (không tiếng, 1080p), transcript.md, demo.srt, chapters.json, poster.jpg
 ```
 

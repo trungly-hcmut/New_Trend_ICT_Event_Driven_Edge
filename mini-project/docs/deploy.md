@@ -2,10 +2,10 @@
 
 `worker/wrangler.toml` khai báo Worker `tx-alert` cùng các binding D1 (`tx-alert-db`), Queue (`tx-events`), Durable Object (`AccountState`, SQLite-backed) và cron `*/5 * * * *`. Các tài nguyên phải được tạo sẵn trên tài khoản Cloudflare; các secret (`ADMIN_KEY`, tuỳ chọn `TELEGRAM_BOT_TOKEN`, `TELEGRAM_CHAT_ID`) đặt riêng bằng `wrangler secret put` và **không** commit vào repo.
 
-- **URL bản deploy hiện tại:** `https://tx-alert.edge-clickstream-demo.workers.dev`
-  - Ví mô phỏng: `https://tx-alert.edge-clickstream-demo.workers.dev/`
-  - Dashboard: `https://tx-alert.edge-clickstream-demo.workers.dev/dashboard`
-  - Health check: `https://tx-alert.edge-clickstream-demo.workers.dev/health`
+- **URL bản deploy hiện tại:** `https://tx-alert.buiminhhien001.workers.dev`
+  - Ví mô phỏng: `https://tx-alert.buiminhhien001.workers.dev/`
+  - Dashboard: `https://tx-alert.buiminhhien001.workers.dev/dashboard`
+  - Health check: `https://tx-alert.buiminhhien001.workers.dev/health`
 
 ## 1. Triển khai lần đầu (tài khoản mới)
 
@@ -50,15 +50,15 @@ Chỉ chạy lại `npm run db:reset:remote` khi `schema.sql` thay đổi (lện
 cd mini-project/worker
 npx wrangler deployments list
 npx wrangler queues info tx-events          # xác nhận producer + consumer là tx-alert
-curl -s https://tx-alert.edge-clickstream-demo.workers.dev/health
-curl -s https://tx-alert.edge-clickstream-demo.workers.dev/stats
+curl -s https://tx-alert.buiminhhien001.workers.dev/health
+curl -s https://tx-alert.buiminhhien001.workers.dev/stats
 ```
 
 Chạy smoke test kiểm tra cả 3 tầng (`edge`, `stream`, `batch`):
 
 ```bash
 cd mini-project
-node eval/smoke.js --target https://tx-alert.edge-clickstream-demo.workers.dev --key <ADMIN_KEY>
+node eval/smoke.js --target https://tx-alert.buiminhhien001.workers.dev --key <ADMIN_KEY>
 ```
 
 ## 4. Hạn mức gói Free liên quan
