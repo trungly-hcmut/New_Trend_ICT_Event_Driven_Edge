@@ -1,90 +1,92 @@
 {
-  "generatedAt": "2026-12-06T07:05:51.934Z",
+  "generatedAt": "2026-12-06T08:37:58.526Z",
   "runs": [
     {
-      "runId": "r-20261206-0615-42",
+      "runId": "r-20261206-0806-42",
       "seed": 42,
       "scenario": "mixed",
       "accounts": 40,
-      "eligibleTotal": 297,
+      "eligibleTotal": 303,
       "fraudCases": 9,
-      "edgeTtdTxMedianMs": 48,
-      "streamTtdTxMedianMs": 1536,
-      "batchTtdTxMedianMs": 136385
+      "edgeTtdTxMedianMs": 13,
+      "streamTtdTxMedianMs": 1501,
+      "batchTtdTxMedianMs": 357897
     },
     {
-      "runId": "r-20261206-0631-43",
+      "runId": "r-20261206-0815-43",
       "seed": 43,
       "scenario": "mixed",
       "accounts": 40,
       "eligibleTotal": 319,
       "fraudCases": 9,
-      "edgeTtdTxMedianMs": 45,
-      "streamTtdTxMedianMs": 7698,
-      "batchTtdTxMedianMs": 239728
+      "edgeTtdTxMedianMs": 12,
+      "streamTtdTxMedianMs": 1491,
+      "batchTtdTxMedianMs": 228249
     },
     {
-      "runId": "r-20261206-0641-44",
+      "runId": "r-20261206-0825-44",
       "seed": 44,
       "scenario": "mixed",
       "accounts": 40,
       "eligibleTotal": 353,
       "fraudCases": 9,
-      "edgeTtdTxMedianMs": 49,
-      "streamTtdTxMedianMs": 4434,
-      "batchTtdTxMedianMs": 189307.5
+      "edgeTtdTxMedianMs": 13,
+      "streamTtdTxMedianMs": 2466,
+      "batchTtdTxMedianMs": 128910
     }
   ],
   "counts": {
     "runs": 3,
-    "eligibleTotal": 969,
+    "eligibleTotal": 975,
     "eligibleFraudTx": 111,
-    "eligibleNormalTx": 858,
+    "eligibleNormalTx": 864,
     "fraudCases": 27,
     "warmupExcluded": 720,
     "directExcluded": 0,
-    "missingInDb": 6
+    "missingInDb": 0
   },
   "tiers": {
     "edge": {
-      "alerts": 475,
-      "tp": 71,
-      "fp": 260,
-      "fn": 40,
-      "tn": 598,
-      "precision": 0.2145,
-      "recall": 0.6396,
-      "f1": 0.3213,
+      "alerts": 189,
+      "tp": 64,
+      "fp": 74,
+      "fn": 47,
+      "tn": 790,
+      "precision": 0.4638,
+      "recall": 0.5766,
+      "f1": 0.5141,
+      "degradedCount": 0,
+      "degradedRate": 0,
       "casesDetected": 26,
       "casesTotal": 27,
       "caseRecall": 0.963,
       "ttdCase": {
         "n": 26,
-        "median": 192,
+        "median": 67,
         "medianCi": [
-          48,
-          1097
+          15,
+          13951
         ],
-        "p95": 37392.25,
+        "p95": 46560.75,
         "p95Ci": [
-          2304,
-          47005
+          36580.75,
+          48453
         ],
-        "mean": 4966.42
+        "mean": 11817.77
       },
       "ttdTx": {
-        "n": 475,
-        "median": 47,
+        "n": 189,
+        "median": 13,
         "medianCi": [
-          46,
-          48
+          12,
+          13
         ],
-        "p95": 253,
+        "p95": 41.2,
         "p95Ci": [
-          221.3,
-          264
+          21,
+          73
         ],
-        "mean": 70.04
+        "mean": 16.57
       },
       "notifyLag": {
         "n": 0,
@@ -102,103 +104,105 @@
       },
       "cardTesting": {
         "totalCases": 6,
-        "detectedCases": 6,
-        "mlOnlyCases": 4
+        "detectedCases": 5,
+        "mlOnlyCases": 5
       },
       "rules": {
         "velocity": {
-          "alerts": 287,
-          "tp": 38,
-          "fp": 249,
-          "fn": 73,
-          "tn": 609,
-          "casesDetected": 11,
-          "casesTotal": 27,
-          "precision": 0.1324,
-          "recall": 0.3423,
-          "f1": 0.1909,
-          "caseRecall": 0.4074
-        },
-        "amount_spike": {
-          "alerts": 38,
-          "tp": 32,
-          "fp": 6,
-          "fn": 79,
-          "tn": 852,
-          "casesDetected": 14,
-          "casesTotal": 27,
-          "precision": 0.8421,
-          "recall": 0.2883,
-          "f1": 0.4295,
-          "caseRecall": 0.5185
-        },
-        "new_device": {
-          "alerts": 14,
-          "tp": 6,
-          "fp": 8,
-          "fn": 105,
-          "tn": 850,
+          "alerts": 90,
+          "tp": 26,
+          "fp": 64,
+          "fn": 85,
+          "tn": 800,
           "casesDetected": 6,
           "casesTotal": 27,
-          "precision": 0.4286,
+          "precision": 0.2889,
+          "recall": 0.2342,
+          "f1": 0.2587,
+          "caseRecall": 0.2222
+        },
+        "amount_spike": {
+          "alerts": 39,
+          "tp": 33,
+          "fp": 6,
+          "fn": 78,
+          "tn": 858,
+          "casesDetected": 15,
+          "casesTotal": 27,
+          "precision": 0.8462,
+          "recall": 0.2973,
+          "f1": 0.44,
+          "caseRecall": 0.5556
+        },
+        "new_device": {
+          "alerts": 12,
+          "tp": 6,
+          "fp": 6,
+          "fn": 105,
+          "tn": 858,
+          "casesDetected": 6,
+          "casesTotal": 27,
+          "precision": 0.5,
           "recall": 0.0541,
-          "f1": 0.0961,
+          "f1": 0.0976,
           "caseRecall": 0.2222
         },
         "ml_score": {
-          "alerts": 136,
-          "tp": 54,
-          "fp": 82,
-          "fn": 57,
-          "tn": 776,
-          "casesDetected": 23,
+          "alerts": 48,
+          "tp": 38,
+          "fp": 10,
+          "fn": 73,
+          "tn": 854,
+          "casesDetected": 20,
           "casesTotal": 27,
-          "precision": 0.3971,
-          "recall": 0.4865,
-          "f1": 0.4373,
-          "caseRecall": 0.8519
+          "precision": 0.7917,
+          "recall": 0.3423,
+          "f1": 0.478,
+          "caseRecall": 0.7407
         }
       }
     },
     "stream": {
-      "alerts": 487,
-      "tp": 73,
-      "fp": 270,
-      "fn": 38,
-      "tn": 588,
-      "precision": 0.2128,
-      "recall": 0.6577,
-      "f1": 0.3216,
-      "casesDetected": 27,
+      "alerts": 188,
+      "tp": 64,
+      "fp": 73,
+      "fn": 47,
+      "tn": 791,
+      "precision": 0.4672,
+      "recall": 0.5766,
+      "f1": 0.5162,
+      "degradedCount": 0,
+      "degradedRate": 0,
+      "casesDetected": 26,
       "casesTotal": 27,
-      "caseRecall": 1,
+      "caseRecall": 0.963,
       "ttdCase": {
-        "n": 27,
-        "median": 5053,
+        "n": 26,
+        "median": 1767.5,
         "medianCi": [
-          2721,
-          8160
+          1580.5,
+          15628
         ],
-        "p95": 37161,
+        "p95": 47646,
         "p95Ci": [
-          8687.03,
-          48660
+          37732,
+          53942
         ],
-        "mean": 8433.15
+        "mean": 13610.58
       },
       "ttdTx": {
-        "n": 487,
-        "median": 5109,
+        "n": 188,
+        "median": 1579,
         "medianCi": [
-          4680,
-          5485
+          1540,
+          1609.5
         ],
-        "p95": 9569.2,
+        "p95": 5523.2,
         "p95Ci": [
-          9388,
-          9658
+          4894.41,
+          6920.8
         ],
-        "mean": 5210.45
+        "mean": 2099.56
       },
       "notifyLag": {
         "n": 0,
@@ -216,29 +220,29 @@
       },
       "cardTesting": {
         "totalCases": 6,
-        "detectedCases": 6,
-        "mlOnlyCases": 4
+        "detectedCases": 5,
+        "mlOnlyCases": 5
       },
       "rules": {
         "velocity": {
-          "alerts": 300,
-          "tp": 39,
-          "fp": 261,
-          "fn": 72,
-          "tn": 597,
-          "casesDetected": 11,
+          "alerts": 89,
+          "tp": 26,
+          "fp": 63,
+          "fn": 85,
+          "tn": 801,
+          "casesDetected": 6,
           "casesTotal": 27,
-          "precision": 0.13,
-          "recall": 0.3514,
-          "f1": 0.1898,
-          "caseRecall": 0.4074
+          "precision": 0.2921,
+          "recall": 0.2342,
+          "f1": 0.26,
+          "caseRecall": 0.2222
         },
         "amount_spike": {
           "alerts": 39,
           "tp": 33,
           "fp": 6,
           "fn": 78,
-          "tn": 852,
+          "tn": 858,
           "casesDetected": 15,
           "casesTotal": 27,
           "precision": 0.8462,
@@ -251,7 +255,7 @@
           "tp": 6,
           "fp": 6,
           "fn": 105,
-          "tn": 852,
+          "tn": 858,
           "casesDetected": 6,
           "casesTotal": 27,
           "precision": 0.5,
@@ -260,59 +264,61 @@
           "caseRecall": 0.2222
         },
         "ml_score": {
-          "alerts": 136,
-          "tp": 56,
-          "fp": 80,
-          "fn": 55,
-          "tn": 778,
-          "casesDetected": 24,
+          "alerts": 48,
+          "tp": 38,
+          "fp": 10,
+          "fn": 73,
+          "tn": 854,
+          "casesDetected": 20,
           "casesTotal": 27,
-          "precision": 0.4118,
-          "recall": 0.5045,
-          "f1": 0.4535,
-          "caseRecall": 0.8889
+          "precision": 0.7917,
+          "recall": 0.3423,
+          "f1": 0.478,
+          "caseRecall": 0.7407
         }
       }
     },
     "batch": {
-      "alerts": 487,
-      "tp": 73,
-      "fp": 270,
-      "fn": 38,
-      "tn": 588,
-      "precision": 0.2128,
-      "recall": 0.6577,
-      "f1": 0.3216,
-      "casesDetected": 27,
+      "alerts": 189,
+      "tp": 64,
+      "fp": 74,
+      "fn": 47,
+      "tn": 790,
+      "precision": 0.4638,
+      "recall": 0.5766,
+      "f1": 0.5141,
+      "degradedCount": 0,
+      "degradedRate": 0,
+      "casesDetected": 26,
       "casesTotal": 27,
-      "caseRecall": 1,
+      "caseRecall": 0.963,
       "ttdCase": {
-        "n": 27,
-        "median": 197455,
+        "n": 26,
+        "median": 234954,
         "medianCi": [
-          191507,
-          241207
+          136919,
+          297375.16
         ],
-        "p95": 263073.6,
+        "p95": 417883,
         "p95Ci": [
-          244519.31,
-          299672
+          350117,
+          424475
         ],
-        "mean": 203352.93
+        "mean": 223012.88
       },
       "ttdTx": {
-        "n": 487,
-        "median": 213374,
+        "n": 189,
+        "median": 224102,
         "medianCi": [
-          196301,
-          227828.95
+          206365,
+          241479.13
         ],
-        "p95": 244936.4,
+        "p95": 402038.8,
         "p95Ci": [
-          243390.2,
-          245901.7
+          380998.8,
+          419180
         ],
-        "mean": 209795.13
+        "mean": 208308.07
       },
       "notifyLag": {
         "n": 0,
@@ -330,29 +336,29 @@
       },
       "cardTesting": {
         "totalCases": 6,
-        "detectedCases": 6,
-        "mlOnlyCases": 4
+        "detectedCases": 5,
+        "mlOnlyCases": 5
       },
       "rules": {
         "velocity": {
-          "alerts": 300,
-          "tp": 39,
-          "fp": 261,
-          "fn": 72,
-          "tn": 597,
-          "casesDetected": 11,
+          "alerts": 90,
+          "tp": 26,
+          "fp": 64,
+          "fn": 85,
+          "tn": 800,
+          "casesDetected": 6,
           "casesTotal": 27,
-          "precision": 0.13,
-          "recall": 0.3514,
-          "f1": 0.1898,
-          "caseRecall": 0.4074
+          "precision": 0.2889,
+          "recall": 0.2342,
+          "f1": 0.2587,
+          "caseRecall": 0.2222
         },
         "amount_spike": {
           "alerts": 39,
           "tp": 33,
           "fp": 6,
           "fn": 78,
-          "tn": 852,
+          "tn": 858,
           "casesDetected": 15,
           "casesTotal": 27,
           "precision": 0.8462,
@@ -365,7 +371,7 @@
           "tp": 6,
           "fp": 6,
           "fn": 105,
-          "tn": 852,
+          "tn": 858,
           "casesDetected": 6,
           "casesTotal": 27,
           "precision": 0.5,
@@ -374,88 +380,89 @@
           "caseRecall": 0.2222
         },
         "ml_score": {
-          "alerts": 136,
-          "tp": 56,
-          "fp": 80,
-          "fn": 55,
-          "tn": 778,
-          "casesDetected": 24,
+          "alerts": 48,
+          "tp": 38,
+          "fp": 10,
+          "fn": 73,
+          "tn": 854,
+          "casesDetected": 20,
           "casesTotal": 27,
-          "precision": 0.4118,
-          "recall": 0.5045,
-          "f1": 0.4535,
-          "caseRecall": 0.8889
+          "precision": 0.7917,
+          "recall": 0.3423,
+          "f1": 0.478,
+          "caseRecall": 0.7407
         }
       }
     }
   },
   "clientRtt": {
-    "n": 1670,
-    "median": 321,
+    "n": 1695,
+    "median": 189,
     "medianCi": [
-      307,
-      348
+      186,
+      194
     ],
-    "p95": 792,
+    "p95": 513.3,
     "p95Ci": [
-      676.1,
-      943
+      491.2,
+      538
     ],
-    "mean": 1258.96
+    "mean": 239.98
   },
   "inlineCost": {
-    "generatedAt": "2026-12-06T07:37:38.025Z",
-    "target": "https://tx-alert.edge-clickstream-demo.workers.dev",
-    "runId": "ic-mxbj200d",
+    "generatedAt": "2026-12-06T08:37:29.533Z",
+    "target": "https://tx-alert.buiminhhien001.workers.dev",
+    "runId": "ic-mxbl7gk5",
     "warmAccounts": 30,
     "totalRequests": 300,
     "errors": 0,
     "inlineOn": {
       "n": 150,
-      "median": 222,
+      "median": 186,
       "medianCi": [
-        220,
-        224
+        184,
+        187
       ],
-      "p95": 302.1,
+      "p95": 259.55,
       "p95Ci": [
-        293.29,
-        307.1
+        206.4,
+        274.35
       ],
-      "mean": 243.19
+      "mean": 190.75
     },
     "inlineOff": {
       "n": 150,
-      "median": 214,
+      "median": 172,
       "medianCi": [
-        210,
-        227
+        170.5,
+        173
       ],
-      "p95": 359.65,
+      "p95": 253.3,
       "p95Ci": [
-        300,
-        647
+        195.85,
+        279.9
       ],
-      "mean": 280.03
+      "mean": 181.43
     },
     "serverTimingDo": {
       "n": 150,
-      "median": 14,
+      "median": 13,
       "medianCi": [
         13,
         14
       ],
-      "p95": 19,
+      "p95": 17.55,
       "p95Ci": [
-        17.55,
-        20.55
+        17,
+        19
       ],
-      "mean": 14.11
+      "mean": 13.75
     },
-    "deltaP50Ms": 8,
-    "deltaP95Ms": -57.55,
+    "deltaP50Ms": 14,
+    "deltaP95Ms": 6.25,
     "decisionsOn": {
-      "allow": 150
+      "allow": 132,
+      "flag": 18
     },
     "decisionsOff": {
       "skipped": 150
@@ -465,31 +472,31 @@
       "errors": 0,
       "clientRtt": {
         "n": 30,
-        "median": 540,
+        "median": 506.5,
         "medianCi": [
-          521,
-          547
+          491.5,
+          532.5
         ],
-        "p95": 728.55,
+        "p95": 752.15,
         "p95Ci": [
-          615.45,
-          1072
+          587,
+          1220
         ],
-        "mean": 570.53
+        "mean": 549.2
       },
       "serverTimingDo": {
         "n": 30,
-        "median": 321.5,
+        "median": 305.5,
         "medianCi": [
-          309.5,
-          328.5
+          294,
+          323.5
         ],
-        "p95": 442,
+        "p95": 368.8,
         "p95Ci": [
-          363.83,
-          536
+          351.2,
+          383
         ],
-        "mean": 336.33
+        "mean": 312.33
       },
       "decisions": {
         "allow": 30

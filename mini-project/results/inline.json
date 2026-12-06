@@ -1,56 +1,57 @@
 {
-  "generatedAt": "2026-12-06T07:37:38.025Z",
-  "target": "https://tx-alert.edge-clickstream-demo.workers.dev",
-  "runId": "ic-mxbj200d",
+  "generatedAt": "2026-12-06T08:37:29.533Z",
+  "target": "https://tx-alert.buiminhhien001.workers.dev",
+  "runId": "ic-mxbl7gk5",
   "warmAccounts": 30,
   "totalRequests": 300,
   "errors": 0,
   "inlineOn": {
     "n": 150,
-    "median": 222,
+    "median": 186,
     "medianCi": [
-      220,
-      224
+      184,
+      187
     ],
-    "p95": 302.1,
+    "p95": 259.55,
     "p95Ci": [
-      293.29,
-      307.1
+      206.4,
+      274.35
     ],
-    "mean": 243.19
+    "mean": 190.75
   },
   "inlineOff": {
     "n": 150,
-    "median": 214,
+    "median": 172,
     "medianCi": [
-      210,
-      227
+      170.5,
+      173
     ],
-    "p95": 359.65,
+    "p95": 253.3,
     "p95Ci": [
-      300,
-      647
+      195.85,
+      279.9
     ],
-    "mean": 280.03
+    "mean": 181.43
   },
   "serverTimingDo": {
     "n": 150,
-    "median": 14,
+    "median": 13,
     "medianCi": [
       13,
       14
     ],
-    "p95": 19,
+    "p95": 17.55,
     "p95Ci": [
-      17.55,
-      20.55
+      17,
+      19
     ],
-    "mean": 14.11
+    "mean": 13.75
   },
-  "deltaP50Ms": 8,
-  "deltaP95Ms": -57.55,
+  "deltaP50Ms": 14,
+  "deltaP95Ms": 6.25,
   "decisionsOn": {
-    "allow": 150
+    "allow": 132,
+    "flag": 18
   },
   "decisionsOff": {
     "skipped": 150
@@ -60,31 +61,31 @@
     "errors": 0,
     "clientRtt": {
       "n": 30,
-      "median": 540,
+      "median": 506.5,
       "medianCi": [
-        521,
-        547
+        491.5,
+        532.5
       ],
-      "p95": 728.55,
+      "p95": 752.15,
       "p95Ci": [
-        615.45,
-        1072
+        587,
+        1220
       ],
-      "mean": 570.53
+      "mean": 549.2
     },
     "serverTimingDo": {
       "n": 30,
-      "median": 321.5,
+      "median": 305.5,
       "medianCi": [
-        309.5,
-        328.5
+        294,
+        323.5
       ],
-      "p95": 442,
+      "p95": 368.8,
       "p95Ci": [
-        363.83,
-        536
+        351.2,
+        383
       ],
-      "mean": 336.33
+      "mean": 312.33
     },
     "decisions": {
       "allow": 30
