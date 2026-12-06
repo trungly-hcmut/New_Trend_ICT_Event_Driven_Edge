@@ -4,10 +4,15 @@ import { accountStub } from "../durable/account.js";
 import { insertTxStmt, edgeAlerts, insertAlerts } from "../pipeline/store.js";
 import { notifyAlerts } from "../pipeline/notify.js";
 
-const json = (data, status = 200) =>
+const json = (data, status = 200, extraHeaders = {}) =>
   new Response(JSON.stringify(data), {
     status,
-    headers: { "Content-Type": "application/json", "Access-Control-Allow-Origin": "*", "Cache-Control": "no-store" },
+    headers: {
+      "Content-Type": "application/json",
+      "Access-Control-Allow-Origin": "*",
+      "Cache-Control": "no-store",
+      ...extraHeaders,
+    },
   });
 
 function rate(v) {
@@ -15,9 +20,11 @@ function rate(v) {
   return Number.isFinite(n) ? Math.min(Math.max(n, 0), 1) : 0;
 }
 
-// Gọi DO có giới hạn thời gian. Lỗi hoặc quá hạn → null (fail-open: vẫn cho giao dịch đi tiếp, ghi "degraded").
+// Gọi DO có giới hạn thời gian. Lỗi hoặc quá hạn → result=null (fail-open: vẫn cho giao dịch đi tiếp, ghi "degraded").
+// Trả { result, durMs } để gắn header Server-Timing: do;dur=<ms>.
 async function inlineCheck(env, tx, site) {
-  const timeoutMs = Number(env.DO_TIMEOUT_MS ?? 300);
+  const timeoutMs = Number(env.DO_TIMEOUT_MS ?? 2000);
+  const t0 = Date.now();
   let timer;
   try {
     if (Math.random() < rate(env.FAULT_DO_FAIL_RATE)) throw new Error("fault_injected");
@@ -25,10 +32,12 @@ async function inlineCheck(env, tx, site) {
       txId: tx.txId, amount: tx.amount, deviceId: tx.deviceId, ts: tx.receivedAt,
     });
     const timeout = new Promise((_, rej) => (timer = setTimeout(() => rej(new Error("do_timeout")), timeoutMs)));
-    return await Promise.race([call, timeout]);
+    const result = await Promise.race([call, timeout]);
+    return { result, durMs: Date.now() - t0 };
   } catch (err) {
-    console.log(JSON.stringify({ warn: "do_failed", txId: tx.txId, error: String(err?.message ?? err) }));
-    return null;
+    const durMs = Date.now() - t0;
+    console.log(JSON.stringify({ warn: "do_failed", txId: tx.txId, durMs, error: String(err?.message ?? err) }));
+    return { result: null, durMs };
   } finally {
     clearTimeout(timer);
   }
@@ -61,14 +70,20 @@ export async function handleTx(request, env, ctx, input) {
   };
 
   const inlineOn = env.INLINE_ENABLED !== "0" && url.searchParams.get("inline") !== "0";
+  let doDurMs = null;
   if (inlineOn) {
-    const r = await inlineCheck(env, event, site);
+    const { result: r, durMs } = await inlineCheck(env, event, site);
+    doDurMs = durMs;
     if (r === null) {
       event.inlineDecision = "degraded";
     } else {
       if (r.duplicate) {
         // Đã nhận txId này: trả lại kết quả cũ, không đếm lại, không đẩy Queue lần nữa.
-        return json({ ok: true, txId: tx.txId, decision: r.decision, hits: r.hits, score: r.score, via: "duplicate", colo: event.colo, site });
+        return json(
+          { ok: true, txId: tx.txId, decision: r.decision, hits: r.hits, score: r.score, via: "duplicate", colo: event.colo, site },
+          200,
+          { "Server-Timing": `do;dur=${doDurMs}` },
+        );
       }
       event.inline = { decision: r.decision, hits: r.hits, score: r.score, decidedAt: Date.now() };
       event.inlineDecision = r.decision;
@@ -92,8 +107,9 @@ export async function handleTx(request, env, ctx, input) {
     }
   }
 
+  const extraHeaders = doDurMs !== null ? { "Server-Timing": `do;dur=${doDurMs}` } : {};
   const decision = event.inlineDecision;
-  console.log(JSON.stringify({ tx: tx.txId, acc: tx.accountId, amount: tx.amount, decision, hits: event.inline?.hits.map((h) => h.rule) ?? [], via: event.via, colo: event.colo, site }));
+  console.log(JSON.stringify({ tx: tx.txId, acc: tx.accountId, amount: tx.amount, decision, hits: event.inline?.hits.map((h) => h.rule) ?? [], via: event.via, colo: event.colo, site, doDurMs }));
   return json({
     ok: true,
     txId: tx.txId,
@@ -103,7 +119,7 @@ export async function handleTx(request, env, ctx, input) {
     via: event.via,
     colo: event.colo,
     site,
-  });
+  }, 200, extraHeaders);
 }
 
 // GET /tx/probe?accountId=&amount=&deviceId=&site= : cho các probe chỉ gửi được GET (Globalping).

@@ -55,7 +55,7 @@ export function aggregateMetrics(runMetricsList, inlineData = null) {
 
   const tiers = {};
   for (const tier of TIERS) {
-    let alerts = 0, tp = 0, fp = 0, fn = 0, tn = 0, casesDetected = 0, casesTotal = 0;
+    let alerts = 0, tp = 0, fp = 0, fn = 0, tn = 0, casesDetected = 0, casesTotal = 0, degradedCount = 0;
     let ctTotal = 0, ctDetected = 0, ctMlOnly = 0;
     const ttdCase = [];
     const ttdTx = [];
@@ -70,6 +70,7 @@ export function aggregateMetrics(runMetricsList, inlineData = null) {
       const t = m.tiers[tier];
       alerts += t.alerts;
       tp += t.tp; fp += t.fp; fn += t.fn; tn += t.tn;
+      degradedCount += t.degradedCount ?? 0;
       casesDetected += t.casesDetected;
       casesTotal += t.casesTotal;
       ctTotal += t.cardTesting?.totalCases ?? 0;
@@ -103,11 +104,14 @@ export function aggregateMetrics(runMetricsList, inlineData = null) {
 
     const precision = ratio(tp, tp + fp);
     const recall = ratio(tp, tp + fn);
+    const degradedRate = tier === "edge" ? ratio(degradedCount, counts.eligibleTotal) : 0;
     tiers[tier] = {
       alerts, tp, fp, fn, tn,
       precision,
       recall,
       f1: f1Score(precision, recall),
+      degradedCount,
+      degradedRate,
       casesDetected,
       casesTotal,
       caseRecall: ratio(casesDetected, casesTotal),
@@ -153,12 +157,13 @@ export function renderAggregateMarkdown(agg) {
 
   lines.push("## 1. So sánh 3 tầng (gộp các seed)");
   lines.push("");
-  lines.push("| Tầng | Precision (tx) | Recall (tx) | F1 (tx) | Recall (vụ) | TTD vụ median (CI 95%) | TTD vụ p95 | TTD tx median (CI 95%) | TTD tx p95 |");
-  lines.push("|---|---:|---:|---:|---:|---:|---:|---:|---:|");
+  lines.push("| Tầng | Precision (tx) | Recall (tx) | F1 (tx) | Recall (vụ) | Degraded (edge) | TTD vụ median (CI 95%) | TTD vụ p95 | TTD tx median (CI 95%) | TTD tx p95 |");
+  lines.push("|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|");
   for (const tier of TIERS) {
     const t = agg.tiers[tier];
+    const degCol = tier === "edge" ? `${t.degradedCount ?? 0} (${fmtPct(t.degradedRate ?? 0)})` : "—";
     lines.push(
-      `| ${tier} | ${fmtPct(t.precision)} | ${fmtPct(t.recall)} | ${fmtPct(t.f1)} | ${t.casesDetected}/${t.casesTotal} (${fmtPct(t.caseRecall)}) | ${fmtMs(t.ttdCase.median)} ${fmtCi(t.ttdCase.medianCi)} | ${fmtMs(t.ttdCase.p95)} | ${fmtMs(t.ttdTx.median)} ${fmtCi(t.ttdTx.medianCi)} | ${fmtMs(t.ttdTx.p95)} |`,
+      `| ${tier} | ${fmtPct(t.precision)} | ${fmtPct(t.recall)} | ${fmtPct(t.f1)} | ${t.casesDetected}/${t.casesTotal} (${fmtPct(t.caseRecall)}) | ${degCol} | ${fmtMs(t.ttdCase.median)} ${fmtCi(t.ttdCase.medianCi)} | ${fmtMs(t.ttdCase.p95)} | ${fmtMs(t.ttdTx.median)} ${fmtCi(t.ttdTx.medianCi)} | ${fmtMs(t.ttdTx.p95)} |`,
     );
   }
   lines.push("");

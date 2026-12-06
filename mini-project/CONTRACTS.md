@@ -70,6 +70,7 @@ Body tối đa 4 KB. Lỗi trả `400 {"ok":false,"error":"invalid_field:<tên t
   - `duplicate`: `txId` trùng giao dịch đã nhận (trong bộ nhớ chống trùng 50 giao dịch gần nhất của DO) → trả lại đúng kết quả cũ, **không** đếm lại và không đẩy Queue lần nữa.
 - `colo`: mã PoP Cloudflare từ `request.cf.colo` (`null` khi chạy local).
 - `site`: `edge` (mặc định; DO tạo gần nơi tài khoản giao dịch lần đầu) hoặc `central` (`?site=central`; DO `central:<accountId>` ghim `locationHint = CENTRAL_LOCATION`, mặc định `apac`).
+- Header `Server-Timing: do;dur=<ms>`: có mặt khi `inline=1` (đo thời gian RPC từ Worker tới Durable Object bằng `Date.now()` sau trừ trước I/O, loại nhiễu mạng client/probe).
 - Khi cả gửi Queue lẫn ghi thẳng D1 đều lỗi → trả `503 {"ok":false,"error":"unavailable","txId":"..."}`.
 
 ## 4. Sự kiện trên Queue `tx-events` (A gửi, B nhận)
@@ -312,7 +313,7 @@ Lưu ý: trong Workers, `Date.now()` chỉ nhảy sau mỗi lần I/O, nên **kh
 |---|---|---|
 | `VELOCITY_MAX`, `VELOCITY_WINDOW_MS`, `SPIKE_RATIO`, `SPIKE_MIN_HISTORY`, `SPIKE_MIN_AMOUNT`, `NEW_DEVICE_MIN_HISTORY` | theo §5 | cả 3 tầng qua `parseConfig` |
 | `INLINE_ENABLED` | `"1"` | A: bật/tắt kiểm tra inline tại edge |
-| `DO_TIMEOUT_MS` | `"300"` | A: giới hạn thời gian gọi Durable Object (ms) |
+| `DO_TIMEOUT_MS` | `"2000"` | A: giới hạn thời gian gọi Durable Object (ms); đặt 2000 ms để không cắt nhầm cold start khởi tạo SQLite DO (~400–600 ms) nhưng vẫn fail-open khi DO treo |
 | `CENTRAL_LOCATION` | `"apac"` | A: `locationHint` cho DO khi `?site=central` |
 | `NOTIFY_TIERS` | `"edge,stream,batch"` | B: danh sách tầng được gửi Telegram |
 | `NOTIFY_GROUP_MS` | `"60000"` (tối đa 1 tin / `(tài khoản, tầng)` / 60 s) | B |

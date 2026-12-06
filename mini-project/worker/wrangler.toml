@@ -37,7 +37,7 @@ enabled = true
 
 [vars]
 INLINE_ENABLED = "1"
-DO_TIMEOUT_MS = "300"
+DO_TIMEOUT_MS = "2000"
 CENTRAL_LOCATION = "apac"
 NOTIFY_TIERS = "edge,stream,batch"
 NOTIFY_GROUP_MS = "60000"

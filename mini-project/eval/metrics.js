@@ -208,12 +208,17 @@ export function computeMetrics({ meta, truth, client, exported }) {
       };
     }
 
+    const degradedCount = tier === "edge" ? eligible.filter((x) => x.tx.inline_decision === "degraded").length : 0;
+    const degradedRate = tier === "edge" ? ratio(degradedCount, eligible.length) : 0;
+
     tiers[tier] = {
       alerts: tierAlerts.length,
       tp, fp, fn, tn,
       precision,
       recall,
       f1: f1Score(precision, recall),
+      degradedCount,
+      degradedRate,
       casesDetected,
       casesTotal: allCases.length,
       caseRecall: ratio(casesDetected, allCases.length),
@@ -277,14 +282,15 @@ export function renderMetricsMarkdown(m) {
   lines.push(`- **Loại trừ:** ${m.counts.warmupExcluded} warmup, ${m.counts.directExcluded} \`via=direct\`, ${m.counts.missingInDb} thiếu trong D1.`);
   lines.push("");
 
-  lines.push("## 1. So sánh 3 tầng (TTD, Precision, Recall)");
+  lines.push("## 1. So sánh 3 tầng (TTD, Precision, Recall, Degraded)");
   lines.push("");
-  lines.push("| Tầng | Precision (tx) | Recall (tx) | F1 (tx) | Recall (vụ) | TTD vụ median (CI 95%) | TTD vụ p95 | TTD tx median | TTD tx p95 |");
-  lines.push("|---|---:|---:|---:|---:|---:|---:|---:|---:|");
+  lines.push("| Tầng | Precision (tx) | Recall (tx) | F1 (tx) | Recall (vụ) | Degraded (edge) | TTD vụ median (CI 95%) | TTD vụ p95 | TTD tx median | TTD tx p95 |");
+  lines.push("|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|");
   for (const tier of TIERS) {
     const t = m.tiers[tier];
+    const degCol = tier === "edge" ? `${t.degradedCount} (${fmtPct(t.degradedRate)})` : "—";
     lines.push(
-      `| ${tier} | ${fmtPct(t.precision)} | ${fmtPct(t.recall)} | ${fmtPct(t.f1)} | ${t.casesDetected}/${t.casesTotal} (${fmtPct(t.caseRecall)}) | ${fmtMs(t.ttdCase.median)} ${fmtCi(t.ttdCase.medianCi)} | ${fmtMs(t.ttdCase.p95)} | ${fmtMs(t.ttdTx.median)} | ${fmtMs(t.ttdTx.p95)} |`,
+      `| ${tier} | ${fmtPct(t.precision)} | ${fmtPct(t.recall)} | ${fmtPct(t.f1)} | ${t.casesDetected}/${t.casesTotal} (${fmtPct(t.caseRecall)}) | ${degCol} | ${fmtMs(t.ttdCase.median)} ${fmtCi(t.ttdCase.medianCi)} | ${fmtMs(t.ttdCase.p95)} | ${fmtMs(t.ttdTx.median)} | ${fmtMs(t.ttdTx.p95)} |`,
     );
   }
   lines.push("");
