@@ -1,16 +1,30 @@
-# So sánh độ trễ đa vùng: Edge DO vs Central (Globalping)
+# So sánh độ trễ đa vùng ghép cặp: Edge DO vs Central APAC (Globalping)
 
-- **Target:** `https://tx-alert.edge-clickstream-demo.workers.dev` · **Ngày:** 2026-12-06
-- **Thiết kế đo:** 6 vùng (VN, SG, JP, DE, US, BR) × 2 chế độ (`edge`, `central`) × 3 vòng × 5 probe (tổng 179 mẫu thành công); **bỏ vòng 1** (khởi tạo Durable Object), tính thống kê trên vòng 2 và 3.
-- **Hạn chế phương pháp (cần nêu rõ trong báo cáo):** chế độ `central` sử dụng Durable Object ghim vùng `apac` (`CENTRAL_LOCATION=apac`), trong khi kết nối TCP/TLS và Worker entry vẫn đi vào PoP Cloudflare gần probe nhất. Do đó chênh lệch đo được phản ánh chi phí định tuyến RPC từ PoP biên tới DO tập trung tại APAC, nhỏ hơn so với một máy chủ tập trung thuần không qua mạng Anycast của Cloudflare.
+- **Target:** `https://tx-alert.buiminhhien001.workers.dev` · **Ngày:** 2026-12-06
+- **Thiết kế đo ghép cặp:** 6 vùng (VN, SG, JP, DE, US, BR) × 4 vòng × 2 site × 4 probe (tổng 192 lượt probe ≤ 200). Ở mỗi vòng, đo `edge` trước rồi đo `central` trên **đúng cùng tập probe** qua `locations: <edgeMeasurementId>`; bỏ vòng 1 (khởi tạo DO) và loại các cặp có `decision = degraded`.
+- **Chỉ số chính (RQ3):** chênh lệch ghép cặp theo từng probe `Δ = central − edge` của header `Server-Timing: do` (thời gian RPC thuần Worker → Durable Object, loại bỏ hoàn toàn nhiễu mạng từ probe tới PoP) và `firstByte` (TTFB).
+- **Hạn chế phương pháp:** chế độ `central` ghim Durable Object tại vùng `apac` (`CENTRAL_LOCATION=apac`), trong khi kết nối TCP/TLS và Worker vẫn vào PoP Cloudflare gần probe nhất. Do đó chênh lệch đo được là cận dưới của lợi ích edge so với một máy chủ tập trung thuần không dùng Anycast.
 
-| Vùng | Edge n | Edge total p50 | Edge total p95 | Edge TTFB p50 | Central n | Central total p50 | Central total p95 | Central TTFB p50 | Chênh lệch p50 (central − edge) |
-|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|
-| VN | 10 | 710 ms | 1392 ms | 532 ms | 10 | 516 ms | 939 ms | 433 ms | -194 ms |
-| SG | 10 | 1961 ms | 3438 ms | 1914 ms | 10 | 410 ms | 643 ms | 385 ms | -1551 ms |
-| JP | 10 | 377 ms | 963 ms | 352 ms | 10 | 263 ms | 318 ms | 145 ms | -114 ms |
-| DE | 10 | 266 ms | 436 ms | 235 ms | 10 | 484 ms | 575 ms | 392 ms | +218 ms |
-| US | 10 | 333 ms | 600 ms | 239 ms | 10 | 388 ms | 626 ms | 253 ms | +55 ms |
-| BR | 10 | 481 ms | 829 ms | 445 ms | 10 | 521 ms | 656 ms | 478 ms | +40.5 ms |
+## 1. Thời gian Worker → Durable Object (`Server-Timing: do`) — chỉ số chính RQ3
+
+| Vùng | Cặp hợp lệ | Bỏ (`degraded`) | Edge DO p50 | Central DO p50 | Δ ghép cặp p50 (central − edge) | CI 95% của Δ (ms) | PoP quan sát |
+|---|---:|---:|---:|---:|---:|---:|---|
+| VN | 12 | 0 | 301 ms | 232 ms | **-9 ms** | [-120, 35] | HKG, SIN |
+| SG | 12 | 0 | 99 ms | 113 ms | **+8 ms** | [0, 26] | SIN |
+| JP | 12 | 0 | 25 ms | 23 ms | **-1 ms** | [-3, 2] | NRT |
+| DE | 12 | 0 | 29 ms | 167 ms | **+137 ms** | [133, 145] | FRA, HAM, CDG |
+| US | 12 | 0 | 67 ms | 214 ms | **+156 ms** | [121, 177] | ORD, LAX, IAD, DFW, MCI |
+| BR | 12 | 0 | 142 ms | 302 ms | **+161 ms** | [154, 162] | GRU |
+
+## 2. Độ trễ đầu-cuối TTFB (`firstByte`, ghép cặp cùng probe)
+
+| Vùng | Cặp | Edge TTFB p50 | Edge TTFB p95 | Central TTFB p50 | Central TTFB p95 | Δ TTFB ghép cặp p50 (CI 95%) |
+|---|---:|---:|---:|---:|---:|---:|
+| VN | 12 | 639 ms | 1078 ms | 464 ms | 914 ms | -330 ms [-458, -44] |
+| SG | 12 | 259 ms | 766 ms | 272 ms | 709 ms | +0 ms [-166, 61] |
+| JP | 12 | 268 ms | 305 ms | 105 ms | 131 ms | -162 ms [-190, -145] |
+| DE | 12 | 165 ms | 339 ms | 297 ms | 597 ms | +112 ms [100, 141] |
+| US | 12 | 236 ms | 288 ms | 321 ms | 652 ms | +94 ms [68, 125] |
+| BR | 12 | 463 ms | 499 ms | 487 ms | 506 ms | +31 ms [-1, 55] |
 
 Biểu đồ: `charts/edge_vs_central.svg` (nền sáng) · `charts/edge_vs_central-dark.svg` (nền tối).
