@@ -1,0 +1,462 @@
+{
+  "generatedAt": "2026-12-06T07:11:24.276Z",
+  "target": "https://tx-alert.edge-clickstream-demo.workers.dev",
+  "rounds": 3,
+  "discardedWarmupRound": 1,
+  "probesPerRound": 5,
+  "totalMeasurements": 179,
+  "regions": [
+    {
+      "region": "VN",
+      "edge": {
+        "n": 10,
+        "colos": [
+          "SIN",
+          "HKG"
+        ],
+        "total": {
+          "n": 10,
+          "median": 709.5,
+          "medianCi": [
+            654,
+            1176
+          ],
+          "p95": 1392.35,
+          "p95Ci": [
+            727,
+            1553
+          ],
+          "mean": 867.7
+        },
+        "firstByte": {
+          "n": 10,
+          "median": 532,
+          "medianCi": [
+            507.5,
+            626.95
+          ],
+          "p95": 1184.1,
+          "p95Ci": [
+            583.6,
+            1437
+          ],
+          "mean": 632.3
+        }
+      },
+      "central": {
+        "n": 10,
+        "colos": [
+          "SIN",
+          "HKG"
+        ],
+        "total": {
+          "n": 10,
+          "median": 515.5,
+          "medianCi": [
+            354,
+            730
+          ],
+          "p95": 939.25,
+          "p95Ci": [
+            705,
+            964
+          ],
+          "mean": 576.4
+        },
+        "firstByte": {
+          "n": 10,
+          "median": 432.5,
+          "medianCi": [
+            222,
+            630
+          ],
+          "p95": 818.1,
+          "p95Ci": [
+            560,
+            819
+          ],
+          "mean": 454.2
+        }
+      },
+      "centralMinusEdgeP50Ms": -194
+    },
+    {
+      "region": "SG",
+      "edge": {
+        "n": 10,
+        "colos": [
+          "SIN"
+        ],
+        "total": {
+          "n": 10,
+          "median": 1961,
+          "medianCi": [
+            246,
+            3424
+          ],
+          "p95": 3437.75,
+          "p95Ci": [
+            3413,
+            3440
+          ],
+          "mean": 1879.1
+        },
+        "firstByte": {
+          "n": 10,
+          "median": 1914,
+          "medianCi": [
+            209,
+            3389
+          ],
+          "p95": 3399.9,
+          "p95Ci": [
+            3377,
+            3408
+          ],
+          "mean": 1843.1
+        }
+      },
+      "central": {
+        "n": 10,
+        "colos": [
+          "SIN"
+        ],
+        "total": {
+          "n": 10,
+          "median": 410,
+          "medianCi": [
+            229,
+            483
+          ],
+          "p95": 642.85,
+          "p95Ci": [
+            454.37,
+            772
+          ],
+          "mean": 393
+        },
+        "firstByte": {
+          "n": 10,
+          "median": 385,
+          "medianCi": [
+            193,
+            445
+          ],
+          "p95": 606.4,
+          "p95Ci": [
+            421,
+            736
+          ],
+          "mean": 359
+        }
+      },
+      "centralMinusEdgeP50Ms": -1551
+    },
+    {
+      "region": "JP",
+      "edge": {
+        "n": 10,
+        "colos": [
+          "NRT",
+          "KIX"
+        ],
+        "total": {
+          "n": 10,
+          "median": 377,
+          "medianCi": [
+            322,
+            957
+          ],
+          "p95": 962.5,
+          "p95Ci": [
+            702.75,
+            967
+          ],
+          "mean": 586.1
+        },
+        "firstByte": {
+          "n": 10,
+          "median": 352,
+          "medianCi": [
+            286,
+            921.5
+          ],
+          "p95": 937.2,
+          "p95Ci": [
+            671.61,
+            939
+          ],
+          "mean": 546.6
+        }
+      },
+      "central": {
+        "n": 10,
+        "colos": [
+          "NRT",
+          "KIX"
+        ],
+        "total": {
+          "n": 10,
+          "median": 263,
+          "medianCi": [
+            166,
+            298
+          ],
+          "p95": 317.75,
+          "p95Ci": [
+            280.85,
+            320
+          ],
+          "mean": 237.6
+        },
+        "firstByte": {
+          "n": 10,
+          "median": 144.5,
+          "medianCi": [
+            140,
+            169
+          ],
+          "p95": 198.35,
+          "p95Ci": [
+            155.25,
+            215
+          ],
+          "mean": 155.7
+        }
+      },
+      "centralMinusEdgeP50Ms": -114
+    },
+    {
+      "region": "DE",
+      "edge": {
+        "n": 10,
+        "colos": [
+          "FRA",
+          "CDG",
+          "TXL"
+        ],
+        "total": {
+          "n": 10,
+          "median": 266,
+          "medianCi": [
+            199,
+            343.5
+          ],
+          "p95": 436.45,
+          "p95Ci": [
+            294,
+            472
+          ],
+          "mean": 275
+        },
+        "firstByte": {
+          "n": 10,
+          "median": 234.5,
+          "medianCi": [
+            139,
+            290
+          ],
+          "p95": 373.5,
+          "p95Ci": [
+            245,
+            405
+          ],
+          "mean": 225.7
+        }
+      },
+      "central": {
+        "n": 10,
+        "colos": [
+          "FRA",
+          "CDG",
+          "TXL"
+        ],
+        "total": {
+          "n": 10,
+          "median": 484,
+          "medianCi": [
+            363.81,
+            532
+          ],
+          "p95": 574.7,
+          "p95Ci": [
+            498,
+            581
+          ],
+          "mean": 462
+        },
+        "firstByte": {
+          "n": 10,
+          "median": 392,
+          "medianCi": [
+            335.9,
+            498
+          ],
+          "p95": 551.65,
+          "p95Ci": [
+            421,
+            553
+          ],
+          "mean": 415
+        }
+      },
+      "centralMinusEdgeP50Ms": 218
+    },
+    {
+      "region": "US",
+      "edge": {
+        "n": 10,
+        "colos": [
+          "ORD",
+          "LAX",
+          "IAD",
+          "MCI",
+          "DFW",
+          "SJC"
+        ],
+        "total": {
+          "n": 10,
+          "median": 333,
+          "medianCi": [
+            309,
+            432
+          ],
+          "p95": 600.1,
+          "p95Ci": [
+            363.45,
+            664
+          ],
+          "mean": 381.5
+        },
+        "firstByte": {
+          "n": 10,
+          "median": 239,
+          "medianCi": [
+            215,
+            257
+          ],
+          "p95": 333.55,
+          "p95Ci": [
+            250.25,
+            379
+          ],
+          "mean": 246.1
+        }
+      },
+      "central": {
+        "n": 10,
+        "colos": [
+          "ORD",
+          "LAX",
+          "JAX",
+          "MCI",
+          "DUB",
+          "SJC"
+        ],
+        "total": {
+          "n": 10,
+          "median": 388,
+          "medianCi": [
+            288,
+            560
+          ],
+          "p95": 626.25,
+          "p95Ci": [
+            420,
+            669
+          ],
+          "mean": 418.7
+        },
+        "firstByte": {
+          "n": 10,
+          "median": 253,
+          "medianCi": [
+            243,
+            403.5
+          ],
+          "p95": 473.95,
+          "p95Ci": [
+            274,
+            514
+          ],
+          "mean": 307
+        }
+      },
+      "centralMinusEdgeP50Ms": 55
+    },
+    {
+      "region": "BR",
+      "edge": {
+        "n": 10,
+        "colos": [
+          "GRU",
+          "GIG"
+        ],
+        "total": {
+          "n": 10,
+          "median": 480.5,
+          "medianCi": [
+            473,
+            581
+          ],
+          "p95": 829.35,
+          "p95Ci": [
+            485,
+            954
+          ],
+          "mean": 546.4
+        },
+        "firstByte": {
+          "n": 10,
+          "median": 444.5,
+          "medianCi": [
+            337.8,
+            461.5
+          ],
+          "p95": 571,
+          "p95Ci": [
+            451,
+            652
+          ],
+          "mean": 432.6
+        }
+      },
+      "central": {
+        "n": 10,
+        "colos": [
+          "GRU",
+          "GIG"
+        ],
+        "total": {
+          "n": 10,
+          "median": 521,
+          "medianCi": [
+            491.5,
+            594.5
+          ],
+          "p95": 655.65,
+          "p95Ci": [
+            544.95,
+            657
+          ],
+          "mean": 543.2
+        },
+        "firstByte": {
+          "n": 10,
+          "median": 477.5,
+          "medianCi": [
+            468.5,
+            486
+          ],
+          "p95": 499.05,
+          "p95Ci": [
+            482.85,
+            504
+          ],
+          "mean": 478.4
+        }
+      },
+      "centralMinusEdgeP50Ms": 40.5
+    }
+  ]
+}
