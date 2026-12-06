@@ -472,9 +472,9 @@ if (usingCloudTts && providerName) {
     mixInputs.push(`[a${idx}]`);
   });
 
-  // Trộn toàn bộ câu đúng mốc thời gian, chuẩn hoá loudness EBU R128 (-16 LUFS)
+  // Trộn toàn bộ câu đúng mốc thời gian, chuẩn hoá loudness EBU R128 (-16 LUFS) và đệm im lặng tới hết video
   filters.push(
-    `${mixInputs.join("")}amix=inputs=${transcriptEntries.length}:duration=longest:dropout_transition=0:normalize=0,loudnorm=I=-16:TP=-1.5:LRA=11[aout]`,
+    `${mixInputs.join("")}amix=inputs=${transcriptEntries.length}:duration=longest:dropout_transition=0:normalize=0,loudnorm=I=-16:TP=-1.5:LRA=11,apad[aout]`,
   );
 
   console.log(`Muxing voiced video -> ${outVoiced} (${ttsMod.providerLabel})...`);

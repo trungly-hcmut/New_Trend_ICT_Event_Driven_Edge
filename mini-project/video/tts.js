@@ -77,39 +77,53 @@ const PROVIDERS = {
     async synth(text, voice) {
       need("GEMINI_API_KEY");
       const style = env.GEMINI_STYLE ?? "clear, confident university seminar presenter, warm and natural, moderate pace";
-      for (let attempt = 1; ; attempt++) {
-        const res = await fetch("https://generativelanguage.googleapis.com/v1beta/interactions", {
-          method: "POST",
-          headers: { "Content-Type": "application/json", "x-goog-api-key": env.GEMINI_API_KEY },
-          body: JSON.stringify({
-            model: env.GEMINI_MODEL ?? "gemini-3.8-flash-tts",
-            input: [{ type: "user_input", content: [{ type: "text", text, annotations: [{ type: "speech_metadata", style }] }] }],
-            response_format: { type: "audio" },
-            generation_config: { speech_config: [{ voice }] },
-          }),
-        });
-        const body = await res.json();
-        if (res.status === 429 && attempt < 12) {
-          const msg = JSON.stringify(body);
-          if (/per day|daily/i.test(msg)) {
-            throw new Error("Gemini daily quota reached: " + (body?.error?.message ?? msg));
+      const candidates = [...new Set([
+        env.GEMINI_MODEL ?? "gemini-3.8-flash-tts",
+        "gemini-3.8-flash-lite-tts",
+        "gemini-3.1-flash-tts-preview",
+      ])];
+      let lastErr = null;
+      for (const model of candidates) {
+        for (let attempt = 1; ; attempt++) {
+          const res = await fetch("https://generativelanguage.googleapis.com/v1beta/interactions", {
+            method: "POST",
+            headers: { "Content-Type": "application/json", "x-goog-api-key": env.GEMINI_API_KEY },
+            body: JSON.stringify({
+              model,
+              input: [{ type: "user_input", content: [{ type: "text", text, annotations: [{ type: "speech_metadata", style }] }] }],
+              response_format: { type: "audio" },
+              generation_config: { speech_config: [{ voice }] },
+            }),
+          });
+          const body = await res.json();
+          if (res.status === 429 && attempt < 12) {
+            const msg = JSON.stringify(body);
+            if (/per day|daily/i.test(msg)) {
+              lastErr = new Error(`Gemini daily quota reached (${model}): ${body?.error?.message ?? msg}`);
+              process.stdout.write(`  ↪ ${model} hết hạn mức ngày, thử model dự phòng…\n`);
+              break;
+            }
+            // Gói free giới hạn số request/phút → chờ rồi thử lại
+            const hinted = Number(/(\d+(?:\.\d+)?)s/.exec(msg)?.[1]);
+            const wait = Math.ceil(hinted > 0 ? hinted + 2 : Math.min(60, 10 * attempt));
+            process.stdout.write(`  ⏳ Gemini (${model}) giới hạn tần suất, chờ ${wait}s rồi thử lại…\n`);
+            await sleep(wait * 1000);
+            continue;
           }
-          // Gói free giới hạn số request/phút → chờ rồi thử lại
-          const hinted = Number(/(\d+(?:\.\d+)?)s/.exec(msg)?.[1]);
-          const wait = Math.ceil(hinted > 0 ? hinted + 2 : Math.min(60, 10 * attempt));
-          process.stdout.write(`  ⏳ Gemini giới hạn tần suất, chờ ${wait}s rồi thử lại…\n`);
-          await sleep(wait * 1000);
-          continue;
+          if (!res.ok) {
+            lastErr = new Error(`Gemini (${model}): ` + JSON.stringify(body.error ?? body));
+            break;
+          }
+          const audio = (body.steps ?? [])
+            .filter((s) => s.type === "model_output")
+            .flatMap((s) => s.content ?? [])
+            .filter((c) => c.type === "audio")
+            .at(-1);
+          if (!audio?.data) throw new Error(`Gemini (${model}): không có audio trong phản hồi ` + JSON.stringify(body).slice(0, 300));
+          return Buffer.from(audio.data, "base64");
         }
-        if (!res.ok) throw new Error("Gemini: " + JSON.stringify(body.error ?? body));
-        const audio = (body.steps ?? [])
-          .filter((s) => s.type === "model_output")
-          .flatMap((s) => s.content ?? [])
-          .filter((c) => c.type === "audio")
-          .at(-1);
-        if (!audio?.data) throw new Error("Gemini: không có audio trong phản hồi " + JSON.stringify(body).slice(0, 300));
-        return Buffer.from(audio.data, "base64");
       }
+      throw lastErr ?? new Error("Gemini: không gọi được model TTS nào");
     },
   },
   google: {

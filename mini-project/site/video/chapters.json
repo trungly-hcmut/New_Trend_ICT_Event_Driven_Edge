@@ -1,5 +1,5 @@
 {
-  "durationSec": 229,
+  "durationSec": 207,
   "chapters": [
     {
       "id": "01-intro",
@@ -10,50 +10,50 @@
     {
       "id": "02-arch",
       "title": "Kiến trúc 3 tầng",
-      "startSec": 18.85,
-      "timecode": "00:18"
+      "startSec": 16.46,
+      "timecode": "00:16"
     },
     {
       "id": "03-normal",
       "title": "Giao dịch bình thường",
-      "startSec": 51.93,
-      "timecode": "00:51"
+      "startSec": 43.86,
+      "timecode": "00:43"
     },
     {
       "id": "04-burst",
       "title": "Giao dịch dồn dập",
-      "startSec": 82.97,
-      "timecode": "01:22"
+      "startSec": 68.86,
+      "timecode": "01:08"
     },
     {
       "id": "05-takeover",
       "title": "Chiếm đoạt tài khoản",
-      "startSec": 101.51,
-      "timecode": "01:41"
+      "startSec": 85.55,
+      "timecode": "01:25"
     },
     {
       "id": "06-tiers",
       "title": "So sánh 3 tầng",
-      "startSec": 127.99,
-      "timecode": "02:07"
+      "startSec": 107.99,
+      "timecode": "01:47"
     },
     {
       "id": "07-ml",
       "title": "Mô hình ML (card testing)",
-      "startSec": 156.44,
-      "timecode": "02:36"
+      "startSec": 131.94,
+      "timecode": "02:11"
     },
     {
       "id": "08-results",
       "title": "Kết quả thực nghiệm",
-      "startSec": 183,
-      "timecode": "03:02"
+      "startSec": 154.68,
+      "timecode": "02:34"
     },
     {
       "id": "09-outro",
       "title": "Tổng kết",
-      "startSec": 211.49,
-      "timecode": "03:31"
+      "startSec": 191.31,
+      "timecode": "03:11"
     }
   ]
 }
