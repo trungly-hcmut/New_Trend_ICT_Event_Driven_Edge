@@ -1,5 +1,7 @@
 # Kế hoạch: Phase → Slice → Task
 
+> **Lưu ý (6/12/2026):** Đây là kế hoạch gốc ban đầu; từ ngày 6/12 nhóm chuyển sang phân vai mới (Hiếu phụ trách mã nguồn và video demo; Khoa và Trung phụ trách báo cáo cuối và slide — xem [README.md](README.md)).
+
 **Cách đọc**
 
 - Người làm: **A = Hiếu** (edge), **B = Khoa** (pipeline, hạ tầng), **C = Trung** (dữ liệu, đo đạc, mô hình). `ALL` = cả nhóm.
