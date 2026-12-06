@@ -9,8 +9,8 @@ Giả lập giao dịch ví điện tử, phát hiện giao dịch đáng ngờ 
 | `batch` | Cron (`*/5 * * * *`) replay D1 có watermark lùi 10 s | Theo chu kỳ (hàng phút) |
 
 Bản deploy hiện tại:
-- **Dashboard:** https://tx-alert.buiminhhien001.workers.dev/dashboard
-- **Ví mô phỏng:** https://tx-alert.buiminhhien001.workers.dev/
+- **Dashboard vận hành (NovaPay Radar):** https://tx-alert.buiminhhien001.workers.dev/dashboard (thêm `?demo=1` để bật sẵn "Ẩn traffic nền")
+- **Ví điện tử mô phỏng (NovaPay):** https://tx-alert.buiminhhien001.workers.dev/login (truy cập `/` khi chưa đăng nhập sẽ tự chuyển tới `/login`)
 - **Landing page:** [index.html](index.html)
 
 ## Câu hỏi nghiên cứu
@@ -105,12 +105,12 @@ node eval/faults.js
 node eval/equivalence.js
 ```
 
-### 5. Quay video demo không tiếng (macOS)
+### 5. Quay video demo (macOS)
 
 ```bash
 cd mini-project
 node video/record.js --target https://tx-alert.buiminhhien001.workers.dev --key <ADMIN_KEY>
-# Đầu ra tại video/out/: demo.mp4 (không tiếng, 1080p), transcript.md, demo.srt, chapters.json, poster.jpg
+# Đầu ra tại video/out/: demo.mp4 (không tiếng, 1080p), demo_voiced_*.mp4 (48 kHz AAC 128k, 1 model/giọng nam duy nhất), transcript.md, demo.srt, chapters.json, poster.jpg
 ```
 
 ## Cấu trúc thư mục
@@ -132,7 +132,7 @@ mini-project/
 │   │   ├── pipeline/          Queue consumer, dựng state D1, lưu trữ, thông báo Telegram
 │   │   ├── batch/             cron replay có watermark
 │   │   ├── api/               /stats, /alerts, /export, /reset
-│   │   └── pages/             dashboard.html, wallet.html
+│   │   └── pages/             design-system.js, login.html, wallet.html, dashboard.html
 │   └── test/                  unit test (rules, edge, ml, consistency)
 ├── baseline/                  máy chủ tập trung Node http thuần dùng cùng bộ luật
 ├── simulator/                 bộ phát giao dịch có nhãn (warmup, Poisson, 4 gian lận, 3 bẫy, demo)
