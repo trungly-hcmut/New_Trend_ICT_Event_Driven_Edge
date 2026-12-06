@@ -5,6 +5,7 @@ import { mkdirSync, writeFileSync } from "node:fs";
 import { join, resolve } from "node:path";
 import { pathToFileURL } from "node:url";
 import { createRng } from "./lib/rng.js";
+import { generateAccounts, generateWarmup, generateNormalTraffic } from "./lib/accounts.js";
 
 const SCENARIOS = new Set([
   "mixed",
@@ -73,33 +74,17 @@ export function parseCli(argv = process.argv.slice(2)) {
   return cfg;
 }
 
-// Khung sinh lịch cơ bản (WI 2.1.2 và WI 2.1.3 bổ sung hồ sơ tài khoản, luồng nền và kịch bản gian lận).
+// Sinh hồ sơ tài khoản, warmup và luồng bình thường (WI 2.1.3 bổ sung kịch bản gian lận & bẫy).
 export function buildSchedule(cfg) {
   const rng = createRng(cfg.seed);
-  const accounts = [];
-  for (let i = 1; i <= cfg.accounts; i++) {
-    const accountId = `r${cfg.seed}-acc-${String(i).padStart(3, "0")}`;
-    accounts.push({
-      accountId,
-      medianAmount: Math.round(rng.float(50_000, 2_000_000) / 1000) * 1000,
-      ratePerMin: Math.round(rng.float(0.5, 3) * 100) / 100,
-      devices: [`dev-${accountId}-1`],
-      peers: [`peer-${accountId}-1`],
-    });
-  }
-  const events = [];
-  for (const acc of accounts) {
-    events.push({
-      offsetMs: rng.int(0, Math.max(1000, cfg.warmup * 1000)),
-      accountId: acc.accountId,
-      toAccount: acc.peers[0],
-      amount: acc.medianAmount,
-      deviceId: acc.devices[0],
-      label: "normal",
-      scenario: "warmup",
-      caseId: null,
-    });
-  }
+  const accounts = generateAccounts(rng, { count: cfg.accounts, seed: cfg.seed });
+  const { events: warmupEvents, lastWarmupByAcc } = generateWarmup(rng, accounts, cfg.warmup);
+  const normalEvents = generateNormalTraffic(rng, accounts, {
+    warmupSec: cfg.warmup,
+    durationSec: cfg.duration,
+    lastWarmupByAcc,
+  });
+  const events = [...warmupEvents, ...normalEvents];
   events.sort((a, b) => a.offsetMs - b.offsetMs || (a.accountId < b.accountId ? -1 : a.accountId > b.accountId ? 1 : 0));
   return { accounts, events };
 }
