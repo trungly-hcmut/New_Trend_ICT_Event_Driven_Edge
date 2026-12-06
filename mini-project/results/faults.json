@@ -69,9 +69,10 @@
       "degradedRate": 0,
       "noLossPass": true,
       "noDupPass": true,
-      "ratePass": true,
-      "rateDesc": "degraded 0.0% (0/361; DO local nội tiến trình < 1 ms nhanh hơn setTimeout(1))",
-      "pass": true
+      "ratePass": null,
+      "rateDesc": "Không áp dụng local (degraded 0/361; DO nội tiến trình < 1 ms — xem độ trễ cold start thật trong inline.json)",
+      "pass": true,
+      "statusLabel": "Không áp dụng local"
     }
   ]
 }

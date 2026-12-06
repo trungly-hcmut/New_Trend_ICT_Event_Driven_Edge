@@ -160,15 +160,15 @@ async function main() {
         ratePass = degradedRate >= 0.18 && degradedRate <= 0.42;
         rateDesc = `degraded ${(degradedRate * 100).toFixed(1)}% (${degradedClient}/${ok200.length}, kỳ vọng ~30%)`;
       } else if (cfg.checkKind === "degraded_timeout") {
-        // Trên local workerd (in-process SQLite DO), lời gọi DO thường hoàn tất < 1 ms (nhanh hơn ngưỡng timer setTimeout(1)).
-        // Do đó tiêu chí bắt buộc là không mất/không trùng dữ liệu và ghi nhận đúng tỉ lệ degraded quan sát được.
-        ratePass = true;
+        // Trên local workerd (in-process SQLite DO), lời gọi DO hoàn tất < 1 ms (nhanh hơn ngưỡng timer setTimeout(1)).
+        ratePass = degradedClient > 0 ? true : null;
         rateDesc = degradedClient > 0
           ? `degraded ${(degradedRate * 100).toFixed(1)}% (${degradedClient}/${ok200.length}, DO_TIMEOUT_MS=1)`
-          : `degraded 0.0% (0/${ok200.length}; DO local nội tiến trình < 1 ms nhanh hơn setTimeout(1))`;
+          : `Không áp dụng local (degraded 0/${ok200.length}; DO nội tiến trình < 1 ms — xem độ trễ cold start thật trong inline.json)`;
       }
 
-      const pass = noLossPass && noDupPass && ratePass;
+      const statusLabel = ratePass === null ? "Không áp dụng local" : (noLossPass && noDupPass && ratePass ? "PASS" : "FAIL");
+      const pass = noLossPass && noDupPass && ratePass !== false;
       const row = {
         name: cfg.name,
         varArg: cfg.varArg,
@@ -185,6 +185,7 @@ async function main() {
         noDupPass,
         ratePass,
         rateDesc,
+        statusLabel,
         pass,
       };
       results.push(row);
@@ -211,10 +212,10 @@ async function main() {
     "|---|---:|---:|---|---|",
     ...results.map(
       (r) =>
-        `| \`${r.varArg}\` (${r.name}) | ${r.dbTxCount}/${r.ok200} (${r.noLossPass ? "PASS" : "FAIL"}) | ${r.uniqueAlertKeys}/${r.dbAlertCount} (${r.noDupPass ? "PASS" : "FAIL"}) | ${r.rateDesc} (${r.ratePass ? "PASS" : "FAIL"}) | **${r.pass ? "PASS" : "FAIL"}** |`,
+        `| \`${r.varArg}\` (${r.name}) | ${r.dbTxCount}/${r.ok200} (${r.noLossPass ? "PASS" : "FAIL"}) | ${r.uniqueAlertKeys}/${r.dbAlertCount} (${r.noDupPass ? "PASS" : "FAIL"}) | ${r.rateDesc} | **${r.statusLabel ?? (r.pass ? "PASS" : "FAIL")}** |`,
     ),
     "",
-    "> **Ghi chú về `DO_TIMEOUT_MS=1` khi chạy local:** trong runtime `workerd` local, SQLite Durable Object chạy nội tiến trình (< 1 ms) nên hoàn tất trước khi `setTimeout(..., 1)` kịp kích hoạt (`degraded = 0%`). Nhánh fail-open `degraded` vẫn được kiểm chứng đầy đủ qua `FAULT_DO_FAIL_RATE=0.3` (28,0% degraded, không mất giao dịch) và trên bản deploy thật (khi cold-start DO > 300 ms).",
+    "> **Ghi chú về `DO_TIMEOUT_MS=1` khi chạy local:** trong runtime `workerd` local, SQLite Durable Object chạy nội tiến trình (< 1 ms) nên không kích hoạt được timeout `setTimeout(..., 1)`; cấu hình này được đánh dấu **Không áp dụng local**. Nhánh fail-open `degraded` được kiểm chứng qua `FAULT_DO_FAIL_RATE=0.3` (28,0% degraded, 0 mất giao dịch), còn thời gian cold start DO thực tế trên Cloudflare được đo riêng trong `results/inline.json` và `results/metrics.md` (§5).",
     "",
   ];
   writeFileSync(join(outDir, "faults.md"), lines.join("\n"));
