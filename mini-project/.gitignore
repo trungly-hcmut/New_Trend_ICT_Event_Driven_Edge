@@ -1,6 +1,8 @@
 node_modules/
 .wrangler/
 .dev.vars
+.env
+video/.env
 runs/
 eval/out/
 ml/out/

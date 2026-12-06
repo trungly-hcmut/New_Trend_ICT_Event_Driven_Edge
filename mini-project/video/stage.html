@@ -483,14 +483,14 @@
       </div>
 
       <div class="res-card">
-        <h3>2. Edge vs Central theo 6 vùng (Globalping p50)</h3>
+        <h3>2. Edge vs Central ghép cặp 6 vùng (Server-Timing DO, ms)</h3>
         <table class="res-table">
           <thead>
             <tr>
               <th>Vùng</th>
-              <th class="num">Edge (ms)</th>
+              <th class="num">Edge DO (ms)</th>
               <th class="num">Central APAC (ms)</th>
-              <th class="num">Chênh lệch</th>
+              <th class="num">Δ ghép cặp</th>
             </tr>
           </thead>
           <tbody id="res-gp"></tbody>
@@ -593,21 +593,26 @@ window.stage = {
 
         const ic = metrics.inlineCost;
         const ct = metrics.tiers.edge.cardTesting;
+        const doWarm = ic?.serverTimingDo?.median != null ? `${Math.round(ic.serverTimingDo.median)} ms` : (ic?.deltaP50Ms != null ? `+${Math.round(ic.deltaP50Ms)} ms` : "—");
+        const doCold = ic?.coldStart?.serverTimingDo?.median != null ? ` · cold ${Math.round(ic.coldStart.serverTimingDo.median)} ms` : "";
         $("res-kpis").innerHTML = `
-          <div class="kpi"><b style="color:var(--edge)">${ic ? `${ic.deltaP50Ms >= 0 ? "+" : ""}${Math.round(ic.deltaP50Ms)} ms` : "—"}</b><span>Chi phí inline (p50)</span></div>
+          <div class="kpi"><b style="color:var(--edge)">${doWarm}</b><span>DO ấm p50${doCold}</span></div>
           <div class="kpi"><b style="color:var(--ml)">${ct ? `${ct.mlOnlyCases}/${ct.totalCases}` : "—"}</b><span>Vụ card_testing chỉ ML bắt</span></div>
-          <div class="kpi"><b style="color:var(--allow)">100%</b><span>Khớp baseline &amp; 3 tầng</span></div>
+          <div class="kpi"><b style="color:var(--allow)">${metrics.tiers.edge.degradedCount ?? 0}</b><span>Degraded tại edge</span></div>
         `;
       }
       if (gp?.regions) {
+        const useDo = gp.regions.some((r) => r.edge?.doMs?.median != null);
         $("res-gp").innerHTML = gp.regions.map((r) => {
-          const d = r.centralMinusEdgeP50Ms;
+          const eVal = useDo ? r.edge?.doMs?.median : r.edge?.firstByte?.median;
+          const cVal = useDo ? r.central?.doMs?.median : r.central?.firstByte?.median;
+          const d = useDo ? r.pairedDiff?.doMs?.median : r.pairedDiff?.firstByte?.median;
           const dStr = d == null ? "—" : `${d >= 0 ? "+" : ""}${Math.round(d)} ms`;
           const col = d != null && d > 15 ? "var(--allow)" : "var(--ink-2)";
           return `<tr>
             <td><b>${r.region}</b></td>
-            <td class="num" style="color:var(--edge)">${r.edge?.total?.median != null ? Math.round(r.edge.total.median) : "—"}</td>
-            <td class="num" style="color:var(--batch)">${r.central?.total?.median != null ? Math.round(r.central.total.median) : "—"}</td>
+            <td class="num" style="color:var(--edge)">${eVal != null ? Math.round(eVal) : "—"}</td>
+            <td class="num" style="color:var(--batch)">${cVal != null ? Math.round(cVal) : "—"}</td>
             <td class="num" style="color:${col}">${dStr}</td>
           </tr>`;
         }).join("");
