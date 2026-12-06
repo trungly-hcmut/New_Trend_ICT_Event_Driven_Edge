@@ -487,13 +487,13 @@
       <h2>Video demo hệ thống</h2>
       <p class="sec-sub">Trình diễn trực tiếp trên bản deploy Cloudflare: giao dịch thường, tấn công dồn dập, chiếm tài khoản, so sánh 3 tầng và mô hình ML.</p>
       <div class="video-layout">
-        <div class="video-box">
+        <div class="video-box" id="video-box">
           <video id="demo-video" controls preload="metadata" playsinline poster="site/video/poster.jpg">
             <source src="site/video/demo.mp4" type="video/mp4">
             Trình duyệt của bạn không hỗ trợ thẻ video HTML5.
           </video>
           <div class="video-note" id="video-note">
-            Chọn mốc chương bên phải để tua nhanh tới từng cảnh. Video gốc không tiếng nằm trong <code>video/out/demo.mp4</code>; sau khi lồng tiếng chép bản cuối vào <code>site/video/demo.mp4</code>.
+            Chọn mốc chương bên phải để tua nhanh tới từng cảnh.
           </div>
         </div>
         <div class="card">
@@ -510,7 +510,11 @@
 <footer>
   <div class="wrap">
     <span>Mini Project · Xu Thế Mới Trong Lĩnh Vực CNTT · 2026</span>
-    <span><a href="README.md">README</a> · <a href="CONTRACTS.md">CONTRACTS</a> · <a href="results/README.md">Hướng dẫn đọc kết quả</a></span>
+    <span>
+      <a href="https://github.com/trungly-hcmut/New_Trend_ICT_Event_Driven_Edge/blob/main/mini-project/README.md" target="_blank" rel="noopener">README</a> ·
+      <a href="https://github.com/trungly-hcmut/New_Trend_ICT_Event_Driven_Edge/blob/main/mini-project/CONTRACTS.md" target="_blank" rel="noopener">CONTRACTS</a> ·
+      <a href="https://github.com/trungly-hcmut/New_Trend_ICT_Event_Driven_Edge/blob/main/mini-project/results/README.md" target="_blank" rel="noopener">Hướng dẫn đọc kết quả</a>
+    </span>
   </div>
 </footer>
 
@@ -549,11 +553,17 @@ async function loadMetrics() {
     $("metrics-sub").textContent = `Gộp ${m.runs?.length ?? 0} lượt chạy chính thức (seed ${seeds}) · ${m.counts?.eligibleTotal ?? 0} giao dịch · ${m.counts?.fraudCases ?? 0} vụ gian lận.`;
 
     const ic = m.inlineCost;
+    const inlineDisplay = ic?.serverTimingDo?.median != null
+      ? `${Math.round(ic.serverTimingDo.median)} ms`
+      : ic?.deltaP50Ms != null ? `${ic.deltaP50Ms >= 0 ? "+" : ""}${Math.round(ic.deltaP50Ms)} ms` : "—";
+    const inlineLabel = ic?.serverTimingDo?.median != null
+      ? "Chi phí DO ấm (Server-Timing p50)"
+      : "Chi phí inline DO (p50)";
     $("kpi-grid").innerHTML = `
       <div class="kpi"><b style="color:var(--edge)">${fmtMs(m.tiers.edge.ttdTx?.median)}</b><span>Edge TTD giao dịch (p50)</span></div>
       <div class="kpi"><b style="color:var(--stream)">${fmtMs(m.tiers.stream.ttdTx?.median)}</b><span>Stream TTD giao dịch (p50)</span></div>
       <div class="kpi"><b style="color:var(--batch)">${fmtMs(m.tiers.batch.ttdTx?.median)}</b><span>Batch TTD cron (p50)</span></div>
-      <div class="kpi"><b>${ic && ic.deltaP50Ms != null ? `${ic.deltaP50Ms >= 0 ? "+" : ""}${Math.round(ic.deltaP50Ms)} ms` : "—"}</b><span>Chi phí inline DO (p50)</span></div>
+      <div class="kpi"><b>${inlineDisplay}</b><span>${inlineLabel}</span></div>
     `;
 
     const bg = { edge: "var(--edge)", stream: "var(--stream)", batch: "var(--batch)" };
@@ -612,8 +622,28 @@ async function loadChapters() {
   }
 }
 
+async function checkVideoReady() {
+  const box = $("video-box");
+  try {
+    const res = await fetch("site/video/demo.mp4", { method: "HEAD", cache: "no-store" });
+    if (!res.ok) throw new Error("missing");
+  } catch {
+    box.innerHTML = `
+      <div style="position:relative;aspect-ratio:16/9;background:#0b1322;overflow:hidden">
+        <img src="site/video/poster.jpg" alt="Ảnh bìa video demo hệ thống phát hiện giao dịch đáng ngờ tại Edge" style="width:100%;height:100%;object-fit:cover;opacity:0.42;display:block">
+        <div style="position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:24px;text-align:center;color:#f0f5fc">
+          <strong style="font:700 20px var(--display)">Video đang được hoàn thiện</strong>
+          <span style="margin-top:8px;font-size:14px;color:#c4d2e4;max-width:460px">Bản video demo đã quay xong (1080p); bản cuối sau khi chọn giọng thuyết minh sẽ được đưa lên mục này trước khi nộp bài.</span>
+        </div>
+      </div>
+      <div class="video-note">Các mốc chương bên phải tương ứng đúng kịch bản 9 cảnh đã quay.</div>
+    `;
+  }
+}
+
 loadMetrics();
 loadChapters();
+checkVideoReady();
 </script>
 </body>
 </html>
