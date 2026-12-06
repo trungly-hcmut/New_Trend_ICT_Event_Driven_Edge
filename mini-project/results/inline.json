@@ -1,44 +1,93 @@
 {
-  "generatedAt": "2026-12-06T07:10:42.756Z",
+  "generatedAt": "2026-12-06T07:37:38.025Z",
   "target": "https://tx-alert.edge-clickstream-demo.workers.dev",
-  "runId": "ic-mxbi31a1",
+  "runId": "ic-mxbj200d",
+  "warmAccounts": 30,
   "totalRequests": 300,
   "errors": 0,
   "inlineOn": {
     "n": 150,
-    "median": 506,
+    "median": 222,
     "medianCi": [
-      504,
-      511
+      220,
+      224
     ],
-    "p95": 626.75,
+    "p95": 302.1,
     "p95Ci": [
-      561.1,
-      677.37
+      293.29,
+      307.1
     ],
-    "mean": 526.35
+    "mean": 243.19
   },
   "inlineOff": {
     "n": 150,
-    "median": 206,
+    "median": 214,
     "medianCi": [
-      205,
-      208
+      210,
+      227
     ],
-    "p95": 286.55,
+    "p95": 359.65,
     "p95Ci": [
-      278,
-      319.55
+      300,
+      647
     ],
-    "mean": 219.25
+    "mean": 280.03
   },
-  "deltaP50Ms": 300,
-  "deltaP95Ms": 340.2,
+  "serverTimingDo": {
+    "n": 150,
+    "median": 14,
+    "medianCi": [
+      13,
+      14
+    ],
+    "p95": 19,
+    "p95Ci": [
+      17.55,
+      20.55
+    ],
+    "mean": 14.11
+  },
+  "deltaP50Ms": 8,
+  "deltaP95Ms": -57.55,
   "decisionsOn": {
-    "degraded": 116,
-    "allow": 34
+    "allow": 150
   },
   "decisionsOff": {
     "skipped": 150
+  },
+  "coldStart": {
+    "n": 30,
+    "errors": 0,
+    "clientRtt": {
+      "n": 30,
+      "median": 540,
+      "medianCi": [
+        521,
+        547
+      ],
+      "p95": 728.55,
+      "p95Ci": [
+        615.45,
+        1072
+      ],
+      "mean": 570.53
+    },
+    "serverTimingDo": {
+      "n": 30,
+      "median": 321.5,
+      "medianCi": [
+        309.5,
+        328.5
+      ],
+      "p95": 442,
+      "p95Ci": [
+        363.83,
+        536
+      ],
+      "mean": 336.33
+    },
+    "decisions": {
+      "allow": 30
+    }
   }
 }

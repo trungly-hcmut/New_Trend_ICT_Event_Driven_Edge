@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 820 360" width="820" height="360" role="img" aria-label="Chi phí kiểm tra inline tại edge: +300 ms ở trung vị (p50)">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 860 410" width="860" height="410" role="img" aria-label="Chi phí inline trên DO ấm: Server-Timing 14 ms (RTT client +8 ms)">
   <style>
     .t-title { font: 700 20px 'Be Vietnam Pro', 'Space Grotesk', system-ui, -apple-system, sans-serif; fill: #0f172a; }
     .t-sub { font: 400 13px 'Be Vietnam Pro', 'Space Grotesk', system-ui, -apple-system, sans-serif; fill: #475569; }
@@ -9,42 +9,48 @@
     .t-muted { font: 500 11px 'JetBrains Mono', ui-monospace, SFMono-Regular, monospace; fill: #475569; }
     .t-foot { font: 400 11px 'Be Vietnam Pro', 'Space Grotesk', system-ui, -apple-system, sans-serif; fill: #475569; }
   </style>
-  <rect x="0" y="0" width="820" height="360" rx="14" fill="#ffffff" stroke="#e2e8f0" stroke-width="1"/>
-  <text x="32" y="42" class="t-title">Chi phí kiểm tra inline tại edge: +300 ms ở trung vị (p50)</text>
-  <text x="32" y="64" class="t-sub">Đơn vị: ms · 300 request tuần tự xen kẽ inline=1 / inline=0 · Thanh sai số = CI 95%</text>
-  <line x1="164.0" y1="104" x2="164.0" y2="304" stroke="#e2e8f0" stroke-dasharray=""/>
-  <text x="164.0" y="322" text-anchor="middle" class="t-axis">0 ms</text>
-  <line x1="313.0" y1="104" x2="313.0" y2="304" stroke="#e2e8f0" stroke-dasharray="3,3"/>
-  <text x="313.0" y="322" text-anchor="middle" class="t-axis">200 ms</text>
-  <line x1="462.0" y1="104" x2="462.0" y2="304" stroke="#e2e8f0" stroke-dasharray="3,3"/>
-  <text x="462.0" y="322" text-anchor="middle" class="t-axis">400 ms</text>
-  <line x1="611.0" y1="104" x2="611.0" y2="304" stroke="#e2e8f0" stroke-dasharray="3,3"/>
-  <text x="611.0" y="322" text-anchor="middle" class="t-axis">599 ms</text>
-  <line x1="760.0" y1="104" x2="760.0" y2="304" stroke="#e2e8f0" stroke-dasharray="3,3"/>
-  <text x="760.0" y="322" text-anchor="middle" class="t-axis">799 ms</text>
-  <text x="152" y="136" text-anchor="end" class="t-label">inline = 1 (p50)</text>
-  <rect x="164" y="120" width="377.3" height="24" rx="4" fill="#0891b2" opacity="0.88"/>
-  <line x1="539.8" y1="132" x2="545.0" y2="132" stroke="#0f172a" stroke-width="2"/>
-  <line x1="539.8" y1="127" x2="539.8" y2="137" stroke="#0f172a" stroke-width="2"/>
-  <line x1="545.0" y1="127" x2="545.0" y2="137" stroke="#0f172a" stroke-width="2"/>
-  <text x="553.0" y="136" class="t-val">506 ms [504–511]</text>
-  <text x="152" y="184" text-anchor="end" class="t-label">inline = 0 (p50)</text>
-  <rect x="164" y="168" width="153.6" height="24" rx="4" fill="#64748b" opacity="0.88"/>
-  <line x1="316.9" y1="180" x2="319.1" y2="180" stroke="#0f172a" stroke-width="2"/>
-  <line x1="316.9" y1="175" x2="316.9" y2="185" stroke="#0f172a" stroke-width="2"/>
-  <line x1="319.1" y1="175" x2="319.1" y2="185" stroke="#0f172a" stroke-width="2"/>
-  <text x="327.1" y="184" class="t-val">206 ms [205–208]</text>
-  <text x="152" y="232" text-anchor="end" class="t-label">inline = 1 (p95)</text>
-  <rect x="164" y="216" width="467.3" height="24" rx="4" fill="#2563eb" opacity="0.88"/>
-  <line x1="582.4" y1="228" x2="669.1" y2="228" stroke="#0f172a" stroke-width="2"/>
-  <line x1="582.4" y1="223" x2="582.4" y2="233" stroke="#0f172a" stroke-width="2"/>
-  <line x1="669.1" y1="223" x2="669.1" y2="233" stroke="#0f172a" stroke-width="2"/>
-  <text x="677.1" y="232" class="t-val">627 ms [561–677]</text>
-  <text x="152" y="280" text-anchor="end" class="t-label">inline = 0 (p95)</text>
-  <rect x="164" y="264" width="213.7" height="24" rx="4" fill="#64748b" opacity="0.88"/>
-  <line x1="371.3" y1="276" x2="402.3" y2="276" stroke="#0f172a" stroke-width="2"/>
-  <line x1="371.3" y1="271" x2="371.3" y2="281" stroke="#0f172a" stroke-width="2"/>
-  <line x1="402.3" y1="271" x2="402.3" y2="281" stroke="#0f172a" stroke-width="2"/>
-  <text x="410.3" y="280" class="t-val">287 ms [278–320]</text>
-  <text x="32" y="342" class="t-foot">Nguồn: eval/inline_cost.js · https://tx-alert.edge-clickstream-demo.workers.dev · ngày 2026-12-06</text>
+  <rect x="0" y="0" width="860" height="410" rx="14" fill="#ffffff" stroke="#e2e8f0" stroke-width="1"/>
+  <text x="32" y="42" class="t-title">Chi phí inline trên DO ấm: Server-Timing 14 ms (RTT client +8 ms)</text>
+  <text x="32" y="64" class="t-sub">Đơn vị: ms · 300 request xen kẽ trên 30 tài khoản ấm + cold start n=30 · Thanh sai số = CI 95%</text>
+  <line x1="228.0" y1="104" x2="228.0" y2="352" stroke="#e2e8f0" stroke-dasharray=""/>
+  <text x="228.0" y="370" text-anchor="middle" class="t-axis">0 ms</text>
+  <line x1="369.0" y1="104" x2="369.0" y2="352" stroke="#e2e8f0" stroke-dasharray="3,3"/>
+  <text x="369.0" y="370" text-anchor="middle" class="t-axis">170 ms</text>
+  <line x1="510.0" y1="104" x2="510.0" y2="352" stroke="#e2e8f0" stroke-dasharray="3,3"/>
+  <text x="510.0" y="370" text-anchor="middle" class="t-axis">339 ms</text>
+  <line x1="651.0" y1="104" x2="651.0" y2="352" stroke="#e2e8f0" stroke-dasharray="3,3"/>
+  <text x="651.0" y="370" text-anchor="middle" class="t-axis">509 ms</text>
+  <line x1="792.0" y1="104" x2="792.0" y2="352" stroke="#e2e8f0" stroke-dasharray="3,3"/>
+  <text x="792.0" y="370" text-anchor="middle" class="t-axis">678 ms</text>
+  <text x="216" y="136" text-anchor="end" class="t-label">DO ấm · Server-Timing</text>
+  <rect x="228" y="120" width="11.6" height="24" rx="4" fill="#0891b2" opacity="0.88"/>
+  <line x1="238.8" y1="132" x2="239.6" y2="132" stroke="#0f172a" stroke-width="2"/>
+  <line x1="238.8" y1="127" x2="238.8" y2="137" stroke="#0f172a" stroke-width="2"/>
+  <line x1="239.6" y1="127" x2="239.6" y2="137" stroke="#0f172a" stroke-width="2"/>
+  <text x="247.6" y="136" class="t-val">14 ms [13–14]</text>
+  <text x="216" y="184" text-anchor="end" class="t-label">Warm inline=1 (p50)</text>
+  <rect x="228" y="168" width="184.6" height="24" rx="4" fill="#2563eb" opacity="0.88"/>
+  <line x1="410.9" y1="180" x2="414.3" y2="180" stroke="#0f172a" stroke-width="2"/>
+  <line x1="410.9" y1="175" x2="410.9" y2="185" stroke="#0f172a" stroke-width="2"/>
+  <line x1="414.3" y1="175" x2="414.3" y2="185" stroke="#0f172a" stroke-width="2"/>
+  <text x="422.3" y="184" class="t-val">222 ms [220–224]</text>
+  <text x="216" y="232" text-anchor="end" class="t-label">Warm inline=0 (p50)</text>
+  <rect x="228" y="216" width="177.9" height="24" rx="4" fill="#64748b" opacity="0.88"/>
+  <line x1="402.6" y1="228" x2="416.8" y2="228" stroke="#0f172a" stroke-width="2"/>
+  <line x1="402.6" y1="223" x2="402.6" y2="233" stroke="#0f172a" stroke-width="2"/>
+  <line x1="416.8" y1="223" x2="416.8" y2="233" stroke="#0f172a" stroke-width="2"/>
+  <text x="424.8" y="232" class="t-val">214 ms [210–227]</text>
+  <text x="216" y="280" text-anchor="end" class="t-label">Cold start DO (Server-Timing)</text>
+  <rect x="228" y="264" width="267.3" height="24" rx="4" fill="#d97706" opacity="0.88"/>
+  <line x1="485.4" y1="276" x2="501.2" y2="276" stroke="#0f172a" stroke-width="2"/>
+  <line x1="485.4" y1="271" x2="485.4" y2="281" stroke="#0f172a" stroke-width="2"/>
+  <line x1="501.2" y1="271" x2="501.2" y2="281" stroke="#0f172a" stroke-width="2"/>
+  <text x="509.2" y="280" class="t-val">322 ms [310–329]</text>
+  <text x="216" y="328" text-anchor="end" class="t-label">Cold start client RTT (p50)</text>
+  <rect x="228" y="312" width="449.0" height="24" rx="4" fill="#7c3aed" opacity="0.88"/>
+  <line x1="661.2" y1="324" x2="682.8" y2="324" stroke="#0f172a" stroke-width="2"/>
+  <line x1="661.2" y1="319" x2="661.2" y2="329" stroke="#0f172a" stroke-width="2"/>
+  <line x1="682.8" y1="319" x2="682.8" y2="329" stroke="#0f172a" stroke-width="2"/>
+  <text x="690.8" y="328" class="t-val">540 ms [521–547]</text>
+  <text x="32" y="392" class="t-foot">Nguồn: eval/inline_cost.js · https://tx-alert.edge-clickstream-demo.workers.dev · ngày 2026-12-06</text>
 </svg>

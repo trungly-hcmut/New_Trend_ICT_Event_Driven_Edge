@@ -240,33 +240,37 @@ export function renderPrChart(agg, theme = "light") {
   return svgShell({ width, height, theme, title, subtitle, footer, body: parts.join("\n  ") });
 }
 
-// 3. Biểu đồ chi phí inline (RTT client inline=1 vs inline=0)
+// 3. Biểu đồ chi phí inline (warm inline=1 vs inline=0 + Server-Timing DO + cold start)
 export function renderInlineChart(inlineData, theme = "light") {
   const c = PALETTE[theme];
-  const width = 820;
-  const height = 360;
+  const width = 860;
+  const height = 410;
   const on = inlineData.inlineOn;
   const off = inlineData.inlineOff;
+  const stDo = inlineData.serverTimingDo;
+  const cold = inlineData.coldStart;
   const deltaP50 = on.median !== null && off.median !== null ? Math.round((on.median - off.median) * 10) / 10 : null;
-  const title = deltaP50 !== null
-    ? `Chi phí kiểm tra inline tại edge: ${deltaP50 >= 0 ? "+" : ""}${deltaP50} ms ở trung vị (p50)`
-    : "So sánh RTT phía client khi bật và tắt kiểm tra inline";
-  const subtitle = `Đơn vị: ms · ${inlineData.totalRequests ?? (on.n + off.n)} request tuần tự xen kẽ inline=1 / inline=0 · Thanh sai số = CI 95%`;
+  const doP50 = stDo?.median != null ? Math.round(stDo.median) : null;
+  const title = doP50 !== null
+    ? `Chi phí inline trên DO ấm: Server-Timing ${doP50} ms (RTT client ${deltaP50 >= 0 ? "+" : ""}${deltaP50} ms)`
+    : `Chi phí kiểm tra inline tại edge: ${deltaP50 >= 0 ? "+" : ""}${deltaP50} ms ở trung vị (p50)`;
+  const subtitle = `Đơn vị: ms · ${inlineData.totalRequests ?? (on.n + off.n)} request xen kẽ trên ${inlineData.warmAccounts ?? 30} tài khoản ấm + cold start n=${cold?.n ?? 0} · Thanh sai số = CI 95%`;
   const date = (inlineData.generatedAt ?? new Date().toISOString()).slice(0, 10);
   const footer = `Nguồn: eval/inline_cost.js · ${inlineData.target ?? "deploy"} · ngày ${date}`;
 
   const rows = [
-    { label: "inline = 1 (p50)", val: on.median, ci: on.medianCi, color: c.edge },
-    { label: "inline = 0 (p50)", val: off.median, ci: off.medianCi, color: c.central },
-    { label: "inline = 1 (p95)", val: on.p95, ci: on.p95Ci, color: c.stream },
-    { label: "inline = 0 (p95)", val: off.p95, ci: off.p95Ci, color: c.central },
-  ];
+    { label: "DO ấm · Server-Timing", val: stDo?.median ?? null, ci: stDo?.medianCi, color: c.edge },
+    { label: "Warm inline=1 (p50)", val: on.median, ci: on.medianCi, color: c.stream },
+    { label: "Warm inline=0 (p50)", val: off.median, ci: off.medianCi, color: c.central },
+    { label: "Cold start DO (Server-Timing)", val: cold?.serverTimingDo?.median ?? null, ci: cold?.serverTimingDo?.medianCi, color: c.batch },
+    { label: "Cold start client RTT (p50)", val: cold?.clientRtt?.median ?? null, ci: cold?.clientRtt?.medianCi, color: c.ml },
+  ].filter((r) => r.val !== null);
 
-  const maxVal = Math.max(50, ...rows.flatMap((r) => [r.val ?? 0, r.ci?.[1] ?? 0])) * 1.18;
-  const plotX = 164;
+  const maxVal = Math.max(50, ...rows.flatMap((r) => [r.val ?? 0, r.ci?.[1] ?? 0])) * 1.24;
+  const plotX = 228;
   const plotY = 104;
-  const plotW = width - 224;
-  const plotH = 200;
+  const plotW = width - 296;
+  const plotH = rows.length * 48 + 8;
   const mapX = (v) => plotX + (Math.max(0, v) / maxVal) * plotW;
 
   const parts = [];
@@ -280,7 +284,6 @@ export function renderInlineChart(inlineData, theme = "light") {
   rows.forEach((r, idx) => {
     const cy = plotY + 28 + idx * 48;
     parts.push(`<text x="${plotX - 12}" y="${cy + 4}" text-anchor="end" class="t-label">${esc(r.label)}</text>`);
-    if (r.val === null) return;
     const xEnd = mapX(r.val);
     parts.push(`<rect x="${plotX}" y="${cy - 12}" width="${Math.max(3, xEnd - plotX).toFixed(1)}" height="24" rx="4" fill="${r.color}" opacity="0.88"/>`);
     let labelX = xEnd;
@@ -299,34 +302,39 @@ export function renderInlineChart(inlineData, theme = "light") {
   return svgShell({ width, height, theme, title, subtitle, footer, body: parts.join("\n  ") });
 }
 
-// 4. Biểu đồ Edge vs Central theo vùng địa lý (Globalping)
+// 4. Biểu đồ Edge vs Central theo 6 vùng (Globalping ghép cặp — ưu tiên Server-Timing do thuần Worker→DO)
 export function renderEdgeVsCentralChart(gpData, theme = "light") {
   const c = PALETTE[theme];
-  const width = 900;
-  const height = 420;
+  const width = 920;
+  const height = 430;
   const regions = gpData.regions ?? [];
+  const useDo = regions.some((r) => r.edge?.doMs?.median != null && r.central?.doMs?.median != null);
 
-  const title = "Độ trễ đầu-cuối (TTFB / Total) theo 6 vùng: Edge DO so với Central (APAC)";
-  const subtitle = "Đơn vị: ms · Cột đặc = p50 (trung vị), chấm tròn = p95 · Central = DO ghim vùng APAC (mô phỏng tập trung)";
+  const title = useDo
+    ? "Thời gian Worker → Durable Object theo 6 vùng (ghép cặp cùng probe): Edge vs Central APAC"
+    : "Độ trễ đầu-cuối (TTFB) theo 6 vùng (ghép cặp): Edge DO so với Central (APAC)";
+  const subtitle = useDo
+    ? "Đơn vị: ms (Server-Timing: do, loại nhiễu mạng probe) · Cột = p50, nhãn trên cùng = Δ ghép cặp (central − edge)"
+    : "Đơn vị: ms · Cột đặc = p50 (trung vị), chấm tròn = p95 · Central = DO ghim vùng APAC";
   const date = (gpData.generatedAt ?? new Date().toISOString()).slice(0, 10);
-  const footer = `Nguồn: Globalping API (${gpData.totalMeasurements ?? 0} phép đo, bỏ vòng 1 khởi tạo DO) · ngày ${date}`;
+  const footer = `Nguồn: Globalping API ghép cặp (${gpData.totalMeasurements ?? 0} lượt probe, bỏ vòng 1 & mẫu degraded) · ngày ${date}`;
 
+  const getStat = (r, site) => (useDo ? r[site]?.doMs : r[site]?.firstByte ?? r[site]?.total);
   const maxVal = Math.max(
-    100,
-    ...regions.flatMap((r) => [r.edge?.total?.p95 ?? 0, r.central?.total?.p95 ?? 0, r.edge?.total?.median ?? 0, r.central?.total?.median ?? 0]),
-  ) * 1.15;
+    80,
+    ...regions.flatMap((r) => [getStat(r, "edge")?.p95 ?? 0, getStat(r, "central")?.p95 ?? 0, getStat(r, "edge")?.median ?? 0, getStat(r, "central")?.median ?? 0]),
+  ) * 1.22;
 
   const plotX = 72;
-  const plotY = 114;
+  const plotY = 122;
   const plotW = width - 104;
-  const plotH = 224;
+  const plotH = 220;
   const mapY = (v) => plotY + plotH - (Math.max(0, v) / maxVal) * plotH;
 
   const parts = [];
-  // Chú thích inline ngay đầu vùng vẽ
   parts.push(`<rect x="${plotX}" y="84" width="12" height="12" rx="3" fill="${c.edge}"/><text x="${plotX + 18}" y="94" class="t-label">Edge (DO gần vùng)</text>`);
-  parts.push(`<rect x="${plotX + 180}" y="84" width="12" height="12" rx="3" fill="${c.batch}"/><text x="${plotX + 198}" y="94" class="t-label">Central (DO ghim APAC)</text>`);
-  parts.push(`<circle cx="${plotX + 400}" cy="90" r="4.5" fill="${c.bg}" stroke="${c.ink}" stroke-width="2"/><text x="${plotX + 412}" y="94" class="t-muted">p95</text>`);
+  parts.push(`<rect x="${plotX + 190}" y="84" width="12" height="12" rx="3" fill="${c.batch}"/><text x="${plotX + 208}" y="94" class="t-label">Central (DO ghim APAC)</text>`);
+  parts.push(`<circle cx="${plotX + 410}" cy="90" r="4.5" fill="${c.bg}" stroke="${c.ink}" stroke-width="2"/><text x="${plotX + 422}" y="94" class="t-muted">p95</text>`);
 
   for (let i = 0; i <= 4; i++) {
     const v = (maxVal * i) / 4;
@@ -336,14 +344,16 @@ export function renderEdgeVsCentralChart(gpData, theme = "light") {
   }
 
   const groupW = plotW / Math.max(1, regions.length);
-  const barW = 34;
+  const barW = 36;
   const gap = 8;
 
   regions.forEach((r, idx) => {
     const gx = plotX + idx * groupW + groupW / 2;
+    const eStat = getStat(r, "edge");
+    const cStat = getStat(r, "central");
     const items = [
-      { stat: r.edge?.total, color: c.edge, x: gx - barW - gap / 2 },
-      { stat: r.central?.total, color: c.batch, x: gx + gap / 2 },
+      { stat: eStat, color: c.edge, x: gx - barW - gap / 2 },
+      { stat: cStat, color: c.batch, x: gx + gap / 2 },
     ];
     for (const it of items) {
       if (!it.stat || it.stat.median === null) continue;
@@ -355,9 +365,14 @@ export function renderEdgeVsCentralChart(gpData, theme = "light") {
         parts.push(`<line x1="${(it.x + barW / 2).toFixed(1)}" y1="${yMed.toFixed(1)}" x2="${(it.x + barW / 2).toFixed(1)}" y2="${yP95.toFixed(1)}" stroke="${c.ink}" stroke-width="1.5" stroke-dasharray="2,2"/>`);
         parts.push(`<circle cx="${(it.x + barW / 2).toFixed(1)}" cy="${yP95.toFixed(1)}" r="4" fill="${c.bg}" stroke="${c.ink}" stroke-width="2"/>`);
       }
-      parts.push(`<text x="${(it.x + barW / 2).toFixed(1)}" y="${Math.max(plotY - 4, yMed - 6).toFixed(1)}" text-anchor="middle" class="t-val">${Math.round(it.stat.median)}</text>`);
+      parts.push(`<text x="${(it.x + barW / 2).toFixed(1)}" y="${Math.max(plotY + 10, yMed - 6).toFixed(1)}" text-anchor="middle" class="t-val">${Math.round(it.stat.median)}</text>`);
     }
-    parts.push(`<text x="${gx.toFixed(1)}" y="${plotY + plotH + 22}" text-anchor="middle" class="t-label">${esc(r.region)}</text>`);
+    const delta = useDo ? r.pairedDiff?.doMs?.median : r.pairedDiff?.firstByte?.median;
+    if (delta != null) {
+      const sign = delta >= 0 ? "+" : "";
+      parts.push(`<text x="${gx.toFixed(1)}" y="${plotY - 6}" text-anchor="middle" class="t-muted">Δ ${sign}${Math.round(delta)} ms</text>`);
+    }
+    parts.push(`<text x="${gx.toFixed(1)}" y="${plotY + plotH + 22}" text-anchor="middle" class="t-label">${esc(r.region)} (n=${r.pairs ?? r.edge?.n ?? 0})</text>`);
   });
 
   return svgShell({ width, height, theme, title, subtitle, footer, body: parts.join("\n  ") });
