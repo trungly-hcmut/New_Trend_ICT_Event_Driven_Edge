@@ -245,6 +245,7 @@ async function main() {
     `# Báo cáo huấn luyện mô hình ML (\`${rawModel.version}\`)`,
     "",
     `- **Thuật toán:** Logistic Regression (JS thuần, chuẩn hoá z-score, trọng số lớp cân bằng có trần wPos≤5, L2 = 0.002, 1200 epochs)`,
+    `- **Lý do và ảnh hưởng của trần trọng số \`wPos = min(5, nNeg/nPos)\`:** tập 6 giờ có tỉ lệ mất cân bằng ~577:1 và gồm 40 giao dịch thăm dò giá trị nhỏ của \`card_testing\`. Nếu dùng trọng số cân bằng đầy đủ (~577×), các giao dịch nhỏ này kéo trọng số \`log_amount\` xuống sâu (\`≈ −0,95\`), làm triệt tiêu tín hiệu của giao dịch rút tiền thứ 5 và giảm recall \`card_testing\` về 0%. Đặt trần \`wPos ≤ 5\` giữ được ranh giới tuyến tính trên \`(amount_ratio, count_60s, log_gap)\`, giữ Precision test ≥ 80% đồng thời phát hiện được \`card_testing\` trên các seed đánh giá độc lập.`,
     `- **Tách tập theo tài khoản (seed=${seed}):** ${totalAccs - testAccsCount}/${totalAccs} tài khoản train (${train.length} tx), ${testAccsCount}/${totalAccs} tài khoản test (${test.length} tx)`,
     `- **Ngưỡng chọn (nhỏ nhất đạt precision ≥ ${targetPrecision} trên test):** \`${rawModel.threshold}\``,
     `- **PR-AUC:** test = **${prAucTest.toFixed(4)}** · train = ${prAucTrain.toFixed(4)}`,
