@@ -1,0 +1,492 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Đăng nhập · NovaPay</title>
+<style>
+/*__DESIGN_SYSTEM__*/
+
+.shell {
+  min-height: 100vh;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+  background: var(--surface-0);
+}
+.phone {
+  width: 100%;
+  min-height: 100vh;
+  background: var(--surface-1);
+  display: flex;
+  flex-direction: column;
+  overflow-x: hidden;
+}
+@media (min-width: 640px) {
+  .shell {
+    padding: var(--sp-6) var(--sp-4);
+    background: radial-gradient(circle at 50% 0%, rgba(29, 78, 216, 0.08), transparent 55%), var(--surface-0);
+  }
+  .phone {
+    width: 400px;
+    min-height: 700px;
+    max-height: calc(100vh - 48px);
+    border-radius: 28px;
+    border: 8px solid #1e293b;
+    box-shadow: var(--shadow-2);
+    overflow-y: auto;
+  }
+}
+
+.login-hero {
+  background-color: #1e3a8a;
+  background-image: linear-gradient(145deg, #1e3a8a 0%, #1d4ed8 55%, #0f766e 100%);
+  color: #ffffff;
+  padding: var(--sp-6) var(--sp-5) var(--sp-5);
+}
+.brand-row {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-3);
+}
+.brand-name {
+  font-size: var(--fs-20);
+  font-weight: 700;
+  letter-spacing: -0.2px;
+  color: #ffffff;
+}
+.brand-tag {
+  font-size: var(--fs-12);
+  color: #dbeafe;
+  display: block;
+}
+.login-hero h1 {
+  margin: var(--sp-4) 0 var(--sp-1);
+  font-size: var(--fs-24);
+  font-weight: 700;
+  line-height: 1.25;
+  color: #ffffff;
+}
+.login-hero p {
+  margin: 0;
+  font-size: var(--fs-14);
+  color: #e0f2fe;
+}
+
+.login-body {
+  flex: 1;
+  padding: var(--sp-5);
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-4);
+}
+.demo-section-label {
+  font-size: var(--fs-12);
+  font-weight: 600;
+  color: var(--text-2);
+  margin-bottom: var(--sp-2);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+.demo-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: var(--sp-2);
+}
+.demo-chip {
+  min-height: 52px;
+  padding: var(--sp-2);
+  border-radius: var(--r-12);
+  border: 1.5px solid var(--border-2);
+  background: var(--surface-2);
+  color: var(--text-1);
+  cursor: pointer;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  font-family: var(--font-sans);
+  transition: border-color var(--dur-fast) var(--ease), background var(--dur-fast) var(--ease);
+}
+.demo-chip:hover { border-color: var(--primary); }
+.demo-chip.active {
+  border-color: var(--primary);
+  background: var(--primary-soft);
+  color: var(--primary-ink);
+}
+.demo-chip strong { font-size: var(--fs-14); font-weight: 700; }
+.demo-chip span { font-size: var(--fs-12); color: var(--text-3); }
+.demo-chip.active span { color: var(--primary-ink); }
+
+.pin-wrap { position: relative; }
+.pin-wrap .input { padding-right: 48px; }
+.pin-toggle {
+  position: absolute;
+  right: 2px;
+  top: 50%;
+  transform: translateY(-50%);
+  width: 40px;
+  height: 40px;
+  border: 0;
+  background: transparent;
+  color: var(--text-3);
+  border-radius: var(--r-8);
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+.pin-toggle:hover { color: var(--text-1); background: var(--surface-2); }
+
+.demo-hint {
+  font-size: var(--fs-12);
+  color: var(--text-3);
+  margin: -4px 0 0;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--sp-2);
+}
+.link-btn {
+  background: transparent;
+  border: 0;
+  padding: var(--sp-1) 0;
+  min-height: 36px;
+  font-family: var(--font-sans);
+  font-size: var(--fs-12);
+  font-weight: 600;
+  color: var(--primary);
+  cursor: pointer;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+.link-btn:hover { color: var(--primary-hover); }
+
+.dev-box {
+  background: var(--surface-2);
+  border: 1px solid var(--border-1);
+  border-radius: var(--r-12);
+  padding: var(--sp-3);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--sp-2);
+  flex-wrap: wrap;
+}
+.dev-info {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-2);
+  min-width: 0;
+}
+.dev-info small { display: block; font-size: var(--fs-12); color: var(--text-3); }
+.dev-id {
+  font-size: var(--fs-12);
+  font-weight: 600;
+  color: var(--text-1);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  max-width: 170px;
+}
+.dev-switch {
+  min-height: 36px;
+  padding: 0 var(--sp-3);
+  font-size: var(--fs-12);
+}
+
+.login-footer {
+  padding: var(--sp-3) var(--sp-5) var(--sp-4);
+  border-top: 1px solid var(--border-1);
+  text-align: center;
+  font-size: var(--fs-12);
+  color: var(--text-3);
+  background: var(--surface-2);
+}
+</style>
+</head>
+<body>
+<div class="toast-stack" id="toasts" aria-live="polite"></div>
+<div class="shell">
+  <div class="phone">
+    <header class="login-hero">
+      <div class="brand-row">
+        <svg width="36" height="36" viewBox="0 0 36 36" fill="none" aria-hidden="true">
+          <rect width="36" height="36" rx="10" fill="#ffffff" fill-opacity="0.16"/>
+          <path d="M18 5L29 11.5V24.5L18 31L7 24.5V11.5L18 5Z" stroke="#ffffff" stroke-width="2" stroke-linejoin="round"/>
+          <path d="M13.5 23V13L22.5 23V13" stroke="#7dd3fc" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+        </svg>
+        <div>
+          <span class="brand-name">NovaPay</span>
+          <span class="brand-tag">Ví thanh toán bảo vệ tức thì</span>
+        </div>
+      </div>
+      <h1>Chào mừng trở lại</h1>
+      <p>Đăng nhập để quản lý số dư và chuyển tiền nhanh.</p>
+    </header>
+
+    <main class="login-body">
+      <section aria-label="Chọn nhanh tài khoản demo">
+        <div class="demo-section-label">
+          <span>Chọn tài khoản demo</span>
+          <button type="button" class="link-btn" id="use-demo-link">Dùng tài khoản demo</button>
+        </div>
+        <div class="demo-grid" role="group" aria-label="Tài khoản demo có sẵn">
+          <button type="button" class="demo-chip" data-demo="an" aria-pressed="false">
+            <strong>An</strong>
+            <span class="num">0901 234 001</span>
+          </button>
+          <button type="button" class="demo-chip" data-demo="binh" aria-pressed="false">
+            <strong>Bình</strong>
+            <span class="num">0901 234 002</span>
+          </button>
+          <button type="button" class="demo-chip" data-demo="chi" aria-pressed="false">
+            <strong>Chi</strong>
+            <span class="num">0901 234 003</span>
+          </button>
+        </div>
+      </section>
+
+      <form id="login-form" novalidate>
+        <div style="display:flex;flex-direction:column;gap:14px">
+          <div class="field">
+            <label class="field-label" for="phone">Số điện thoại</label>
+            <input class="input num" id="phone" name="phone" type="tel" inputmode="tel" autocomplete="username" placeholder="Nhập số điện thoại (ví dụ 0901 234 001)" aria-describedby="phone-err">
+            <span class="field-error" id="phone-err" role="alert"></span>
+          </div>
+
+          <div class="field">
+            <label class="field-label" for="pin">Mật khẩu / mã PIN</label>
+            <div class="pin-wrap">
+              <input class="input" id="pin" name="pin" type="password" autocomplete="current-password" placeholder="Nhập mật khẩu hoặc mã PIN 6 số" aria-describedby="pin-err pin-note">
+              <button type="button" class="pin-toggle" id="toggle-pin" aria-label="Hiện hoặc ẩn mật khẩu">
+                <svg class="ic" id="eye-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3-7 10-7 10 7 10 7-3 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/></svg>
+              </button>
+            </div>
+            <span class="field-error" id="pin-err" role="alert"></span>
+          </div>
+
+          <p class="demo-hint" id="pin-note">
+            <span>Tài khoản demo — mật khẩu bất kỳ (không gửi hay lưu mật khẩu).</span>
+          </p>
+
+          <button type="submit" class="btn btn-primary btn-block" id="submit-btn">Đăng nhập</button>
+        </div>
+      </form>
+
+      <section class="dev-box" aria-label="Thiết bị đăng nhập hiện tại">
+        <div class="dev-info">
+          <svg class="ic" viewBox="0 0 24 24" fill="none" stroke="var(--text-2)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="2" width="14" height="20" rx="2"/><line x1="12" y1="18" x2="12.01" y2="18"/></svg>
+          <div style="min-width:0">
+            <small>Thiết bị trình duyệt</small>
+            <span class="dev-id mono" id="device-label"></span>
+          </div>
+        </div>
+        <button type="button" class="btn btn-secondary dev-switch" id="new-device-btn">Đổi thiết bị mới</button>
+      </section>
+    </main>
+
+    <footer class="login-footer">
+      Ứng dụng demo cho đồ án — không phải sản phẩm thật
+    </footer>
+  </div>
+</div>
+
+<script>
+const $ = (id) => document.getElementById(id);
+const qs = new URLSearchParams(location.search);
+const runId = qs.get("run") || "wallet";
+const accPrefix = qs.get("accPrefix") || "demo";
+
+const DEMO_ACCOUNTS = {
+  an:   { key: "an",   accountId: `${accPrefix}-an`,   displayName: "An",   phone: "0901 234 001", balance: 48250000 },
+  binh: { key: "binh", accountId: `${accPrefix}-binh`, displayName: "Bình", phone: "0901 234 002", balance: 62500000 },
+  chi:  { key: "chi",  accountId: `${accPrefix}-chi`,  displayName: "Chi",  phone: "0901 234 003", balance: 24900000 },
+};
+
+const DEVICE_STORAGE_KEY = "novapay_browser_device_id";
+const KNOWN_DEVICES_KEY = "novapay_known_devices";
+const SESSION_KEY = "novapay_session";
+
+function randomToken(len = 6) {
+  return Math.random().toString(36).slice(2, 2 + len);
+}
+
+function getDeviceId() {
+  const fromQs = qs.get("dev");
+  if (fromQs) {
+    localStorage.setItem(DEVICE_STORAGE_KEY, fromQs);
+    return fromQs;
+  }
+  let id = localStorage.getItem(DEVICE_STORAGE_KEY);
+  if (!id) {
+    id = "dev-np-" + randomToken(6);
+    localStorage.setItem(DEVICE_STORAGE_KEY, id);
+  }
+  return id;
+}
+
+function loadKnownDevices() {
+  try {
+    return JSON.parse(localStorage.getItem(KNOWN_DEVICES_KEY) || "{}");
+  } catch {
+    return {};
+  }
+}
+
+function saveKnownDevices(map) {
+  localStorage.setItem(KNOWN_DEVICES_KEY, JSON.stringify(map));
+}
+
+function showToast(msg) {
+  const el = document.createElement("div");
+  el.className = "toast";
+  el.textContent = msg;
+  $("toasts").appendChild(el);
+  setTimeout(() => el.remove(), 2800);
+}
+
+let currentDevice = getDeviceId();
+$("device-label").textContent = currentDevice;
+
+let selectedDemo = null;
+const chips = [...document.querySelectorAll(".demo-chip")];
+
+function selectDemo(key) {
+  const item = DEMO_ACCOUNTS[key];
+  if (!item) return;
+  selectedDemo = item;
+  $("phone").value = item.phone;
+  $("phone-err").textContent = "";
+  $("phone").classList.remove("input-err");
+  chips.forEach((c) => {
+    const on = c.dataset.demo === key;
+    c.classList.toggle("active", on);
+    c.setAttribute("aria-pressed", String(on));
+  });
+}
+
+chips.forEach((c) => {
+  c.onclick = () => selectDemo(c.dataset.demo);
+});
+
+$("use-demo-link").onclick = () => {
+  selectDemo("an");
+  $("pin").value = "123456";
+  $("pin-err").textContent = "";
+  $("pin").classList.remove("input-err");
+  $("submit-btn").focus();
+};
+
+$("phone").addEventListener("input", () => {
+  $("phone-err").textContent = "";
+  $("phone").classList.remove("input-err");
+  const digits = $("phone").value.replace(/\D/g, "");
+  const matched = Object.values(DEMO_ACCOUNTS).find((a) => a.phone.replace(/\D/g, "") === digits);
+  selectedDemo = matched || null;
+  chips.forEach((c) => {
+    const on = matched && c.dataset.demo === matched.key;
+    c.classList.toggle("active", Boolean(on));
+    c.setAttribute("aria-pressed", String(Boolean(on)));
+  });
+});
+
+$("pin").addEventListener("input", () => {
+  $("pin-err").textContent = "";
+  $("pin").classList.remove("input-err");
+});
+
+let pinVisible = false;
+$("toggle-pin").onclick = () => {
+  pinVisible = !pinVisible;
+  $("pin").type = pinVisible ? "text" : "password";
+  $("eye-icon").innerHTML = pinVisible
+    ? '<path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-10-8-10-8a18.45 18.45 0 0 1 5.06-5.94"/><path d="M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 10 8 10 8a18.5 18.5 0 0 1-2.16 3.19"/><line x1="1" y1="1" x2="23" y2="23"/>'
+    : '<path d="M2 12s3-7 10-7 10 7 10 7-3 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/>';
+};
+
+$("new-device-btn").onclick = () => {
+  currentDevice = "dev-new-" + randomToken(6);
+  localStorage.setItem(DEVICE_STORAGE_KEY, currentDevice);
+  $("device-label").textContent = currentDevice;
+  showToast("Đã chuyển sang thiết bị mới: " + currentDevice);
+};
+
+// Chọn sẵn tài khoản nếu có tham số URL ?acc=an|binh|chi
+const initAcc = qs.get("acc");
+if (initAcc && DEMO_ACCOUNTS[initAcc]) {
+  selectDemo(initAcc);
+} else if (qs.get("prefill") === "1") {
+  selectDemo("an");
+}
+
+$("login-form").addEventListener("submit", async (e) => {
+  e.preventDefault();
+  const rawPhone = $("phone").value.trim();
+  const digits = rawPhone.replace(/\D/g, "");
+  const pinVal = $("pin").value.trim();
+
+  let hasErr = false;
+  if (!digits || digits.length < 9) {
+    $("phone-err").textContent = "Vui lòng nhập số điện thoại hợp lệ hoặc chọn tài khoản demo.";
+    $("phone").classList.add("input-err");
+    hasErr = true;
+  }
+  if (!pinVal) {
+    $("pin-err").textContent = "Vui lòng nhập mật khẩu hoặc mã PIN (tài khoản demo chấp nhận mật khẩu bất kỳ).";
+    $("pin").classList.add("input-err");
+    hasErr = true;
+  }
+  if (hasErr) {
+    (digits.length < 9 ? $("phone") : $("pin")).focus();
+    return;
+  }
+
+  const btn = $("submit-btn");
+  btn.disabled = true;
+  btn.classList.add("is-loading");
+  btn.innerHTML = '<span class="spinner" aria-hidden="true"></span> Đang đăng nhập…';
+
+  // Giả lập phản hồi mượt như app thật; KHÔNG gửi hay lưu mật khẩu
+  await new Promise((r) => setTimeout(r, 320));
+
+  const matched = selectedDemo || Object.values(DEMO_ACCOUNTS).find((a) => a.phone.replace(/\D/g, "") === digits);
+  const customAccId = qs.get("accountId") || (matched ? matched.accountId : `np-${digits.slice(-9)}`);
+  const displayName = qs.get("name") || (matched ? matched.displayName : `Khách ${digits.slice(-4)}`);
+  const balance = matched ? matched.balance : 35000000;
+
+  // Kiểm tra thiết bị đã từng đăng nhập với tài khoản này chưa (chỉ phía client)
+  const known = loadKnownDevices();
+  const list = Array.isArray(known[customAccId]) ? known[customAccId] : [];
+  const isNewDevice = !list.includes(currentDevice);
+  if (isNewDevice) {
+    known[customAccId] = [...list.slice(-9), currentDevice];
+    saveKnownDevices(known);
+  }
+
+  const session = {
+    accountId: customAccId,
+    displayName,
+    phone: matched ? matched.phone : rawPhone,
+    deviceId: currentDevice,
+    balance,
+    isNewDevice,
+    runId,
+    loggedInAt: Date.now(),
+  };
+  sessionStorage.setItem(SESSION_KEY, JSON.stringify(session));
+
+  // Xoá mật khẩu khỏi DOM trước khi điều hướng
+  $("pin").value = "";
+  const nextQs = new URLSearchParams();
+  if (qs.get("run")) nextQs.set("run", qs.get("run"));
+  if (qs.get("accPrefix")) nextQs.set("accPrefix", qs.get("accPrefix"));
+  const suffix = nextQs.toString() ? `?${nextQs.toString()}` : "";
+  location.replace("/" + suffix);
+});
+</script>
+</body>
+</html>

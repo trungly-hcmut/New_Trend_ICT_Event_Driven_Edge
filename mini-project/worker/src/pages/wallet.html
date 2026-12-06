@@ -3,358 +3,1301 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Ví Demo · chuyển tiền</title>
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700&family=JetBrains+Mono:wght@400;600&family=Space+Grotesk:wght@600;700&display=swap" rel="stylesheet">
+<title>NovaPay · Ví điện tử</title>
 <style>
-  :root {
-    --font: 'Be Vietnam Pro', system-ui, -apple-system, sans-serif;
-    --display: 'Space Grotesk', 'Be Vietnam Pro', sans-serif;
-    --mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, monospace;
-    --bg: #f1f5f9;
-    --card: #ffffff;
-    --surface-2: #f8fafc;
-    --ink: #0f172a;
-    --muted: #475569;
-    --line: #cbd5e1;
-    --brand: #0e7490;
-    --brand-hover: #0c5f76;
-    --edge: #0891b2;
-    --allow: #047857;
-    --flag: #b45309;
-    --block: #be123c;
-    --r-sm: 8px;
-    --r-lg: 14px;
-    --shadow: 0 4px 16px rgba(15, 23, 42, 0.08);
-  }
-  * { box-sizing: border-box; }
-  body {
-    margin: 0;
-    background: var(--bg);
-    color: var(--ink);
-    font: 400 15px/1.45 var(--font);
-    -webkit-font-smoothing: antialiased;
-  }
-  .num, .bal b, .amount, .meta b, .h .ms { font-variant-numeric: tabular-nums; }
-  .ic { width: 16px; height: 16px; flex: none; }
-  .app { max-width: 420px; margin: 0 auto; min-height: 100vh; display: flex; flex-direction: column; }
-  .top {
-    background-color: #0b4f6c;
-    background-image: linear-gradient(135deg, #0b4f6c, #0e7490 65%, #0891b2);
-    color: #ffffff;
-    padding: 24px 20px;
-    border-radius: 0 0 14px 14px;
-    box-shadow: var(--shadow);
-  }
-  .hello { font-size: 13px; color: #e2f6fb; }
-  .name { font: 700 22px/1.2 var(--display); margin-top: 4px; }
-  .bal { margin-top: 12px; font-size: 13px; color: #e2f6fb; }
-  .bal b { display: block; font: 700 26px/1.2 var(--display); color: #ffffff; margin-top: 4px; }
-  .device {
-    margin-top: 12px;
-    display: inline-flex;
-    gap: 8px;
-    align-items: center;
-    font: 500 12px var(--mono);
-    background: rgba(6, 10, 19, 0.28);
-    color: #ffffff;
-    padding: 6px 12px;
-    border-radius: var(--r-sm);
-  }
-  main.body { padding: 16px; display: flex; flex-direction: column; gap: 16px; }
-  .card {
-    background: var(--card);
-    border: 1px solid #e2e8f0;
-    border-radius: var(--r-lg);
-    padding: 16px;
-    box-shadow: var(--shadow);
-  }
-  label, .field-label {
-    font-size: 12px;
-    font-weight: 600;
-    color: var(--muted);
-    display: block;
-    margin-bottom: 8px;
-  }
-  .to { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
-  .to button {
-    min-height: 44px;
-    padding: 8px 4px;
-    border: 1.5px solid var(--line);
-    border-radius: var(--r-sm);
-    background: #ffffff;
-    color: var(--ink);
-    font: 500 13px var(--font);
-    cursor: pointer;
-    transition: border-color 160ms ease, background 160ms ease, color 160ms ease;
-  }
-  .to button:hover { border-color: var(--brand); }
-  .to button.on { border-color: var(--brand); color: var(--brand); background: #ecfeff; font-weight: 600; }
-  .amount {
-    font: 700 28px/1.2 var(--display);
-    border: 1.5px solid var(--line);
-    border-radius: var(--r-sm);
-    width: 100%;
-    color: var(--ink);
-    padding: 8px 12px;
-    background: var(--surface-2);
-  }
-  .amount:focus { outline: none; border-color: var(--brand); background: #ffffff; }
-  .quick { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 12px; }
-  .quick button {
-    min-height: 44px;
-    border: 1px solid #cbd5e1;
-    background: var(--surface-2);
-    color: var(--ink);
-    padding: 8px 12px;
-    border-radius: var(--r-sm);
-    font: 500 13px var(--font);
-    cursor: pointer;
-    transition: background 160ms ease, border-color 160ms ease;
-  }
-  .quick button:hover { background: #e2e8f0; border-color: var(--brand); }
-  .send {
-    width: 100%;
-    min-height: 48px;
-    padding: 12px 16px;
-    border: 0;
-    border-radius: var(--r-sm);
-    background: var(--brand);
-    color: #ffffff;
-    font: 700 16px var(--font);
-    cursor: pointer;
-    transition: background 160ms ease, transform 120ms ease;
-  }
-  .send:hover:not(:disabled) { background: var(--brand-hover); }
-  .send:active:not(:disabled) { transform: scale(0.99); }
-  .send:disabled { opacity: 0.65; cursor: wait; }
-  .ghost {
-    width: 100%;
-    min-height: 44px;
-    padding: 10px 12px;
-    border: 1.5px dashed var(--line);
-    border-radius: var(--r-sm);
-    background: #ffffff;
-    font: 500 13px var(--font);
-    color: var(--muted);
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    gap: 8px;
-    cursor: pointer;
-    transition: border-color 160ms ease, color 160ms ease;
-  }
-  .ghost:hover { border-color: var(--brand); color: var(--brand); }
-  button:focus-visible, input:focus-visible { outline: 2px solid var(--brand); outline-offset: 2px; }
+/*__DESIGN_SYSTEM__*/
 
-  .result { display: none; border-left: 5px solid var(--c); min-height: 88px; }
-  .result.show { display: block; animation: pop 220ms ease-out; }
-  @keyframes pop { from { transform: translateY(4px); opacity: 0; } to { transform: translateY(0); opacity: 1; } }
-  .result-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
-  .result .title { font-weight: 700; font-size: 16px; color: var(--c); display: flex; align-items: center; gap: 8px; }
-  .pill {
-    font: 700 11px var(--mono);
-    letter-spacing: 0.8px;
-    padding: 4px 8px;
-    border-radius: var(--r-sm);
-    color: #ffffff;
-    background: var(--c);
+.shell {
+  min-height: 100vh;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--surface-0);
+}
+.phone {
+  width: 100%;
+  min-height: 100vh;
+  background: var(--surface-0);
+  display: flex;
+  flex-direction: column;
+  position: relative;
+  overflow-x: hidden;
+}
+@media (min-width: 640px) {
+  .shell {
+    padding: var(--sp-6) var(--sp-4);
+    background: radial-gradient(circle at 50% 0%, rgba(29, 78, 216, 0.08), transparent 55%), var(--surface-0);
   }
-  .result .sub { color: var(--muted); font-size: 13px; margin-top: 4px; }
-  .hits { margin: 12px 0 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 6px; }
-  .hits li { font-size: 13px; background: var(--surface-2); border: 1px solid #e2e8f0; padding: 8px 10px; border-radius: var(--r-sm); color: var(--ink); }
-  .meta { margin-top: 12px; font: 12px var(--mono); color: var(--muted); display: flex; gap: 12px; flex-wrap: wrap; }
-  .meta b { color: var(--ink); }
-  .retry-inline {
-    margin-top: 12px;
-    min-height: 44px;
-    padding: 8px 16px;
-    border: 1px solid var(--block);
-    border-radius: var(--r-sm);
-    background: #fff1f2;
-    color: var(--block);
-    font: 600 13px var(--font);
-    cursor: pointer;
+  .phone {
+    width: 400px;
+    height: min(760px, calc(100vh - 48px));
+    min-height: 640px;
+    border-radius: 28px;
+    border: 8px solid #1e293b;
+    box-shadow: var(--shadow-2);
+    overflow: hidden;
   }
+}
 
-  .hist { display: flex; flex-direction: column; gap: 4px; min-height: 44px; }
-  .h {
-    display: grid;
-    grid-template-columns: 56px 1fr auto;
-    gap: 8px;
-    align-items: center;
-    font-size: 13px;
-    padding: 8px 0;
-    border-bottom: 1px solid #e2e8f0;
-  }
-  .h:last-child { border: 0; }
-  .h-tag {
-    font: 700 11px var(--mono);
-    text-align: center;
-    padding: 2px 6px;
-    border-radius: 6px;
-    color: #ffffff;
-    background: var(--c);
-  }
-  .h .ms { font: 12px var(--mono); color: var(--muted); }
-  .empty { color: var(--muted); font-size: 13px; padding: 8px 0; }
+.screen {
+  display: none;
+  flex-direction: column;
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  animation: fade-view var(--dur-base) var(--ease);
+}
+.screen.active { display: flex; }
+@keyframes fade-view {
+  from { opacity: 0; transform: translateY(6px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
 
-  @media (prefers-reduced-motion: reduce) {
-    *, *::before, *::after { animation: none !important; transition: none !important; }
-  }
+/* Top app bar (Home) */
+.home-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--sp-2);
+  padding: var(--sp-3) var(--sp-4);
+  background: var(--surface-1);
+  border-bottom: 1px solid var(--border-1);
+  position: sticky;
+  top: 0;
+  z-index: 10;
+}
+.user-pill {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-3);
+  min-width: 0;
+}
+.avatar {
+  width: 40px;
+  height: 40px;
+  border-radius: var(--r-pill);
+  background-color: #1d4ed8;
+  color: #ffffff;
+  font-weight: 700;
+  font-size: var(--fs-16);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+}
+.user-meta small { display: block; font-size: var(--fs-12); color: var(--text-3); line-height: 1.2; }
+.user-meta strong { display: block; font-size: var(--fs-16); font-weight: 700; color: var(--text-1); line-height: 1.25; }
+.bar-actions { display: flex; align-items: center; gap: 4px; }
+
+/* Sub-screen header (Transfer steps) */
+.sub-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--sp-2);
+  padding: var(--sp-2) var(--sp-3);
+  background: var(--surface-1);
+  border-bottom: 1px solid var(--border-1);
+  position: sticky;
+  top: 0;
+  z-index: 10;
+}
+.sub-title {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-2);
+}
+.sub-title h2 { margin: 0; font-size: var(--fs-16); font-weight: 700; }
+.step-tag {
+  font-size: var(--fs-12);
+  font-weight: 600;
+  color: var(--primary-ink);
+  background: var(--primary-soft);
+  padding: 4px 10px;
+  border-radius: var(--r-pill);
+}
+
+.content {
+  padding: var(--sp-4);
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-4);
+  flex: 1;
+}
+
+/* Banner thiết bị mới */
+.new-dev-banner {
+  display: none;
+  align-items: flex-start;
+  gap: var(--sp-3);
+  padding: var(--sp-3);
+  border-radius: var(--r-12);
+  background: var(--warning-soft);
+  border: 1px solid color-mix(in srgb, var(--warning) 35%, transparent);
+  color: #78350f;
+}
+.new-dev-banner.show { display: flex; }
+.new-dev-banner strong { display: block; font-size: var(--fs-14); color: #78350f; }
+.new-dev-banner span { display: block; font-size: var(--fs-12); color: #92400e; margin-top: 2px; }
+.banner-close {
+  margin-left: auto;
+  min-width: 36px;
+  min-height: 36px;
+  border: 0;
+  background: transparent;
+  color: #78350f;
+  border-radius: var(--r-8);
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+}
+
+/* Balance card */
+.balance-card {
+  background-color: #1e3a8a;
+  background-image: linear-gradient(135deg, #1e3a8a 0%, #1d4ed8 55%, #0f766e 100%);
+  color: #ffffff;
+  border-radius: var(--r-16);
+  padding: var(--sp-5);
+  box-shadow: var(--shadow-2);
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-3);
+}
+.bal-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--sp-2);
+}
+.bal-brand {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--sp-2);
+  font-size: var(--fs-12);
+  font-weight: 600;
+  color: #dbeafe;
+}
+.eye-btn {
+  min-width: 44px;
+  min-height: 44px;
+  border: 0;
+  border-radius: var(--r-12);
+  background: rgba(255, 255, 255, 0.14);
+  color: #ffffff;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+.eye-btn:hover { background: rgba(255, 255, 255, 0.24); }
+.bal-label { font-size: var(--fs-12); color: #dbeafe; }
+.bal-value {
+  font-size: var(--fs-32);
+  font-weight: 700;
+  line-height: 1.15;
+  letter-spacing: -0.5px;
+  color: #ffffff;
+  margin-top: 2px;
+}
+.bal-foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: var(--fs-12);
+  color: #e0f2fe;
+  padding-top: var(--sp-2);
+  border-top: 1px solid rgba(255, 255, 255, 0.16);
+}
+
+/* Shortcuts */
+.shortcuts {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: var(--sp-2);
+}
+.shortcut {
+  min-height: 76px;
+  padding: var(--sp-2) var(--sp-1);
+  border-radius: var(--r-12);
+  border: 1px solid var(--border-1);
+  background: var(--surface-1);
+  color: var(--text-1);
+  font-family: var(--font-sans);
+  font-size: var(--fs-12);
+  font-weight: 600;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  cursor: pointer;
+  box-shadow: var(--shadow-1);
+  transition: border-color var(--dur-fast) var(--ease), transform var(--dur-fast) var(--ease);
+}
+.shortcut:hover:not(:disabled) { border-color: var(--primary); transform: translateY(-1px); }
+.shortcut:disabled {
+  opacity: 0.52;
+  cursor: not-allowed;
+  box-shadow: none;
+  background: var(--surface-2);
+}
+.shortcut-ic {
+  width: 36px;
+  height: 36px;
+  border-radius: var(--r-12);
+  background: var(--primary-soft);
+  color: var(--primary);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+.shortcut:disabled .shortcut-ic {
+  background: var(--surface-3);
+  color: var(--text-3);
+}
+
+/* Recent list */
+.sec-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: var(--sp-2);
+}
+.sec-head h3 { margin: 0; font-size: var(--fs-16); font-weight: 700; color: var(--text-1); }
+.sec-head span { font-size: var(--fs-12); color: var(--text-3); }
+
+.tx-list { display: flex; flex-direction: column; gap: var(--sp-2); }
+.tx-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--sp-3);
+  padding: var(--sp-3);
+  border-radius: var(--r-12);
+  background: var(--surface-2);
+  border: 1px solid var(--border-1);
+}
+.tx-left { display: flex; align-items: center; gap: var(--sp-3); min-width: 0; }
+.tx-avatar {
+  width: 38px;
+  height: 38px;
+  border-radius: var(--r-pill);
+  background: var(--surface-1);
+  border: 1px solid var(--border-2);
+  color: var(--text-1);
+  font-weight: 700;
+  font-size: var(--fs-14);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+}
+.tx-info strong { display: block; font-size: var(--fs-14); color: var(--text-1); }
+.tx-info small { display: block; font-size: var(--fs-12); color: var(--text-3); }
+.tx-right { text-align: right; flex: none; }
+.tx-amt { display: block; font-weight: 700; font-size: var(--fs-14); color: var(--text-1); }
+
+/* Recipient picker */
+.recipient-list { display: flex; flex-direction: column; gap: var(--sp-2); }
+.recipient-btn {
+  width: 100%;
+  min-height: 64px;
+  padding: var(--sp-3);
+  border-radius: var(--r-12);
+  border: 1.5px solid var(--border-2);
+  background: var(--surface-1);
+  color: var(--text-1);
+  display: flex;
+  align-items: center;
+  gap: var(--sp-3);
+  text-align: left;
+  cursor: pointer;
+  font-family: var(--font-sans);
+  transition: border-color var(--dur-fast) var(--ease), background var(--dur-fast) var(--ease);
+}
+.recipient-btn:hover { border-color: var(--primary); }
+.recipient-btn.selected {
+  border-color: var(--primary);
+  background: var(--primary-soft);
+}
+.recipient-btn strong { display: block; font-size: var(--fs-16); color: var(--text-1); }
+.recipient-btn small { display: block; font-size: var(--fs-12); color: var(--text-3); }
+.recipient-check {
+  margin-left: auto;
+  width: 22px;
+  height: 22px;
+  border-radius: var(--r-pill);
+  border: 2px solid var(--border-2);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  color: transparent;
+}
+.recipient-btn.selected .recipient-check {
+  background: var(--primary);
+  border-color: var(--primary);
+  color: #ffffff;
+}
+
+/* Amount input */
+.to-summary {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-3);
+  padding: var(--sp-3);
+  border-radius: var(--r-12);
+  background: var(--surface-1);
+  border: 1px solid var(--border-1);
+}
+.amount-input {
+  font-size: var(--fs-32);
+  font-weight: 700;
+  min-height: 60px;
+  padding: var(--sp-3) var(--sp-4);
+  letter-spacing: -0.5px;
+}
+.quick-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: var(--sp-2);
+}
+.quick-chip {
+  min-height: 44px;
+  padding: var(--sp-2);
+  border-radius: var(--r-12);
+  border: 1px solid var(--border-2);
+  background: var(--surface-1);
+  color: var(--text-1);
+  font-family: var(--font-sans);
+  font-size: var(--fs-14);
+  font-weight: 600;
+  cursor: pointer;
+}
+.quick-chip:hover { border-color: var(--primary); background: var(--primary-soft); color: var(--primary-ink); }
+
+/* Confirm summary */
+.confirm-hero {
+  text-align: center;
+  padding: var(--sp-5) var(--sp-4);
+  background: var(--surface-1);
+  border: 1px solid var(--border-1);
+  border-radius: var(--r-16);
+}
+.confirm-hero small { font-size: var(--fs-12); color: var(--text-3); font-weight: 600; text-transform: uppercase; letter-spacing: 0.6px; }
+.confirm-hero .big-amt { font-size: var(--fs-32); font-weight: 700; color: var(--text-1); margin-top: var(--sp-1); }
+
+.kv-card {
+  background: var(--surface-1);
+  border: 1px solid var(--border-1);
+  border-radius: var(--r-16);
+  padding: var(--sp-4);
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-3);
+}
+.kv-row {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--sp-3);
+  font-size: var(--fs-14);
+  padding-bottom: var(--sp-2);
+  border-bottom: 1px solid var(--border-1);
+}
+.kv-row:last-child { border-bottom: 0; padding-bottom: 0; }
+.kv-row span { color: var(--text-3); }
+.kv-row strong { color: var(--text-1); text-align: right; }
+
+/* Result screens */
+.result-hero {
+  text-align: center;
+  padding: var(--sp-5) var(--sp-4);
+  border-radius: var(--r-16);
+  background: var(--surface-1);
+  border: 1px solid var(--border-1);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--sp-2);
+}
+.result-hero.is-danger {
+  background: var(--danger-soft);
+  border-color: color-mix(in srgb, var(--danger) 35%, transparent);
+}
+.result-circle {
+  width: 56px;
+  height: 56px;
+  border-radius: var(--r-pill);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+.result-circle.success { background: var(--success-soft); color: var(--success); }
+.result-circle.danger { background: var(--danger); color: #ffffff; }
+.result-circle.warning { background: var(--warning-soft); color: var(--warning); }
+.result-hero h2 { margin: var(--sp-1) 0 0; font-size: var(--fs-20); font-weight: 700; }
+.result-hero p { margin: 0; font-size: var(--fs-14); color: var(--text-2); }
+.result-amt { font-size: var(--fs-24); font-weight: 700; color: var(--text-1); margin-top: var(--sp-1); }
+
+.reason-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-2);
+}
+.reason-list li {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--sp-2);
+  padding: var(--sp-3);
+  border-radius: var(--r-12);
+  background: var(--surface-1);
+  border: 1px solid var(--border-1);
+  font-size: var(--fs-14);
+  color: var(--text-1);
+}
+
+.degraded-note {
+  display: none;
+  padding: var(--sp-3);
+  border-radius: var(--r-12);
+  background: var(--info-soft);
+  border: 1px solid color-mix(in srgb, var(--info) 30%, transparent);
+  color: var(--info);
+  font-size: var(--fs-12);
+  font-weight: 600;
+}
+.degraded-note.show { display: block; }
+
+/* Collapsible technical details */
+details.tech-panel {
+  background: var(--surface-2);
+  border: 1px solid var(--border-1);
+  border-radius: var(--r-12);
+  padding: var(--sp-3);
+}
+details.tech-panel summary {
+  cursor: pointer;
+  font-size: var(--fs-12);
+  font-weight: 600;
+  color: var(--text-2);
+  list-style: none;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  min-height: 28px;
+}
+details.tech-panel summary::-webkit-details-marker { display: none; }
+.tech-grid {
+  margin-top: var(--sp-3);
+  padding-top: var(--sp-2);
+  border-top: 1px solid var(--border-1);
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: var(--sp-2);
+  font-size: var(--fs-12);
+}
+.tech-item small { display: block; color: var(--text-3); }
+.tech-item strong { display: block; color: var(--text-1); }
+
+/* OTP Bottom Sheet */
+.otp-code-banner {
+  background: var(--info-soft);
+  border: 1px solid color-mix(in srgb, var(--info) 30%, transparent);
+  color: var(--info);
+  border-radius: var(--r-12);
+  padding: var(--sp-2) var(--sp-3);
+  font-size: var(--fs-14);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+.otp-boxes {
+  display: grid;
+  grid-template-columns: repeat(6, 1fr);
+  gap: var(--sp-2);
+  margin: var(--sp-3) 0;
+}
+.otp-box {
+  width: 100%;
+  height: 48px;
+  text-align: center;
+  font-size: var(--fs-20);
+  font-weight: 700;
+  border-radius: var(--r-12);
+  border: 1.5px solid var(--border-2);
+  background: var(--surface-2);
+  color: var(--text-1);
+}
+.otp-box:focus { border-color: var(--primary); background: var(--surface-1); outline: none; }
+
+.sticky-actions {
+  margin-top: auto;
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-2);
+  padding-top: var(--sp-2);
+}
+
+.app-footer {
+  padding: var(--sp-3) var(--sp-4);
+  text-align: center;
+  font-size: var(--fs-12);
+  color: var(--text-3);
+  border-top: 1px solid var(--border-1);
+  background: var(--surface-1);
+}
 </style>
 </head>
 <body>
-<div class="app">
-  <header class="top">
-    <div class="hello">Xin chào</div>
-    <div class="name" id="name">An</div>
-    <div class="bal">Số dư khả dụng<b>48.250.000 ₫</b></div>
-    <div class="device">
-      <svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="2" width="14" height="20" rx="2" ry="2"/><line x1="12" y1="18" x2="12.01" y2="18"/></svg>
-      <span id="dev"></span>
+<div class="toast-stack" id="toasts" aria-live="polite"></div>
+
+<div class="shell">
+  <div class="phone">
+    <!-- 1. MÀN HÌNH CHÍNH (HOME) -->
+    <div class="screen active" id="view-home" aria-label="Trang chủ ví NovaPay">
+      <header class="home-bar">
+        <div class="user-pill">
+          <span class="avatar" id="user-avatar" aria-hidden="true">A</span>
+          <div class="user-meta">
+            <small>Xin chào</small>
+            <strong id="user-name">An</strong>
+          </div>
+        </div>
+        <div class="bar-actions">
+          <button type="button" class="btn btn-ghost btn-icon" id="bell-btn" aria-label="Xem thông báo">
+            <svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/></svg>
+          </button>
+          <button type="button" class="btn btn-ghost btn-icon" id="logout-btn" aria-label="Đăng xuất">
+            <svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg>
+          </button>
+        </div>
+      </header>
+
+      <main class="content">
+        <div class="new-dev-banner" id="new-device-banner" role="status" aria-live="polite">
+          <svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
+          <div>
+            <strong>Đăng nhập từ thiết bị mới</strong>
+            <span>Tài khoản vừa truy cập trên thiết bị chưa từng sử dụng trước đây.</span>
+          </div>
+          <button type="button" class="banner-close" id="close-newdev-banner" aria-label="Đóng thông báo thiết bị mới">
+            <svg class="ic ic-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+          </button>
+        </div>
+
+        <section class="balance-card" aria-label="Thẻ số dư NovaPay">
+          <div class="bal-top">
+            <span class="bal-brand">
+              <svg width="20" height="20" viewBox="0 0 36 36" fill="none" aria-hidden="true">
+                <path d="M18 5L29 11.5V24.5L18 31L7 24.5V11.5L18 5Z" stroke="#ffffff" stroke-width="2.4" stroke-linejoin="round"/>
+                <path d="M13.5 23V13L22.5 23V13" stroke="#7dd3fc" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>
+              </svg>
+              NovaPay · Tài khoản chính
+            </span>
+            <button type="button" class="eye-btn" id="toggle-balance" aria-label="Ẩn hoặc hiện số dư">
+              <svg class="ic" id="bal-eye-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3-7 10-7 10 7 10 7-3 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/></svg>
+            </button>
+          </div>
+          <div>
+            <div class="bal-label">Số dư khả dụng</div>
+            <div class="bal-value num" id="balance-val">48.250.000 ₫</div>
+          </div>
+          <div class="bal-foot">
+            <span class="num" id="user-phone">0901 234 001</span>
+            <span class="mono" id="user-device-short"></span>
+          </div>
+        </section>
+
+        <section aria-label="Lối tắt nhanh">
+          <div class="shortcuts">
+            <button type="button" class="shortcut" id="act-transfer">
+              <span class="shortcut-ic">
+                <svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="22" y1="2" x2="11" y2="13"/><polygon points="22 2 15 22 11 13 2 9 22 2"/></svg>
+              </span>
+              Chuyển tiền
+            </button>
+            <button type="button" class="shortcut" id="act-history">
+              <span class="shortcut-ic">
+                <svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+              </span>
+              Lịch sử
+            </button>
+            <button type="button" class="shortcut" disabled title="Tính năng nạp tiền chưa hỗ trợ trong bản demo">
+              <span class="shortcut-ic">
+                <svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14"/><path d="M5 12h14"/></svg>
+              </span>
+              Nạp tiền
+            </button>
+            <button type="button" class="shortcut" disabled title="Tính năng thanh toán hoá đơn chưa hỗ trợ trong bản demo">
+              <span class="shortcut-ic">
+                <svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
+              </span>
+              Thanh toán
+            </button>
+          </div>
+        </section>
+
+        <section class="ds-card" id="recent-section" aria-label="Giao dịch gần đây">
+          <div class="sec-head">
+            <h3>Giao dịch gần đây</h3>
+            <span id="tx-count-label">Phiên hiện tại</span>
+          </div>
+          <div class="tx-list" id="recent-list" aria-live="polite">
+            <div class="empty-state">
+              <strong>Chưa có giao dịch nào</strong>
+              Chọn "Chuyển tiền" để thực hiện giao dịch đầu tiên.
+            </div>
+          </div>
+        </section>
+      </main>
+
+      <footer class="app-footer">Ứng dụng demo cho đồ án — không phải sản phẩm thật</footer>
     </div>
-  </header>
 
-  <main class="body">
-    <section class="card" aria-label="Biểu mẫu chuyển tiền">
-      <span class="field-label" id="to-label">Chuyển đến</span>
-      <div class="to" id="to" role="group" aria-labelledby="to-label">
-        <button type="button" data-to="me" class="on" aria-pressed="true">Mẹ</button>
-        <button type="button" data-to="shop" aria-pressed="false">Cửa hàng</button>
-        <button type="button" data-to="lan" aria-pressed="false">Lan</button>
-        <button type="button" data-to="stranger" aria-pressed="false">Người lạ</button>
+    <!-- 2. BƯỚC 1: CHỌN NGƯỜI NHẬN -->
+    <div class="screen" id="view-recipient" aria-label="Bước 1: Chọn người nhận">
+      <header class="sub-bar">
+        <div class="sub-title">
+          <button type="button" class="btn btn-ghost btn-icon" data-go="home" aria-label="Quay lại trang chủ">
+            <svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="19" y1="12" x2="5" y2="12"/><polyline points="12 19 5 12 12 5"/></svg>
+          </button>
+          <h2>Chọn người nhận</h2>
+        </div>
+        <span class="step-tag num">Bước 1/3</span>
+      </header>
+
+      <div class="content">
+        <div class="recipient-list" id="recipient-list" role="group" aria-label="Danh sách người nhận">
+          <button type="button" class="recipient-btn selected" data-to="me" aria-pressed="true">
+            <span class="tx-avatar" aria-hidden="true">M</span>
+            <div>
+              <strong>Mẹ</strong>
+              <small>Ví NovaPay · Danh bạ gia đình</small>
+            </div>
+            <span class="recipient-check" aria-hidden="true">
+              <svg class="ic ic-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
+            </span>
+          </button>
+
+          <button type="button" class="recipient-btn" data-to="shop" aria-pressed="false">
+            <span class="tx-avatar" aria-hidden="true">C</span>
+            <div>
+              <strong>Cửa hàng</strong>
+              <small>NovaPay Merchant · Thanh toán quen</small>
+            </div>
+            <span class="recipient-check" aria-hidden="true">
+              <svg class="ic ic-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
+            </span>
+          </button>
+
+          <button type="button" class="recipient-btn" data-to="lan" aria-pressed="false">
+            <span class="tx-avatar" aria-hidden="true">L</span>
+            <div>
+              <strong>Lan</strong>
+              <small>Ví NovaPay · Bạn bè</small>
+            </div>
+            <span class="recipient-check" aria-hidden="true">
+              <svg class="ic ic-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
+            </span>
+          </button>
+
+          <button type="button" class="recipient-btn" data-to="stranger" aria-pressed="false">
+            <span class="tx-avatar" aria-hidden="true">N</span>
+            <div>
+              <strong>Người lạ</strong>
+              <small>Tài khoản ngoài danh bạ</small>
+            </div>
+            <span class="recipient-check" aria-hidden="true">
+              <svg class="ic ic-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
+            </span>
+          </button>
+        </div>
+
+        <div class="sticky-actions">
+          <button type="button" class="btn btn-primary btn-block" id="to-step-amount">Tiếp tục</button>
+        </div>
       </div>
-      <div style="height:16px"></div>
-      <label for="amount">Số tiền (₫)</label>
-      <input class="amount" id="amount" value="200.000" inputmode="numeric" autocomplete="off">
-      <div class="quick" id="quick" aria-label="Chọn nhanh số tiền">
-        <button type="button" data-a="50000">50k</button>
-        <button type="button" data-a="200000">200k</button>
-        <button type="button" data-a="500000">500k</button>
-        <button type="button" data-a="5000000">5 triệu</button>
-        <button type="button" data-a="20000000">20 triệu</button>
+    </div>
+
+    <!-- 3. BƯỚC 2: NHẬP SỐ TIỀN -->
+    <div class="screen" id="view-amount" aria-label="Bước 2: Nhập số tiền">
+      <header class="sub-bar">
+        <div class="sub-title">
+          <button type="button" class="btn btn-ghost btn-icon" data-go="recipient" aria-label="Quay lại chọn người nhận">
+            <svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="19" y1="12" x2="5" y2="12"/><polyline points="12 19 5 12 12 5"/></svg>
+          </button>
+          <h2>Nhập số tiền</h2>
+        </div>
+        <span class="step-tag num">Bước 2/3</span>
+      </header>
+
+      <div class="content">
+        <div class="to-summary">
+          <span class="tx-avatar" id="amt-to-av" aria-hidden="true">M</span>
+          <div>
+            <small style="display:block;font-size:12px;color:var(--text-3)">Chuyển đến</small>
+            <strong id="amt-to-name">Mẹ</strong>
+          </div>
+        </div>
+
+        <div class="ds-card" style="display:flex;flex-direction:column;gap:14px">
+          <div class="field">
+            <label class="field-label" for="amount-input">Số tiền chuyển (₫)</label>
+            <input class="input amount-input num" id="amount-input" inputmode="numeric" autocomplete="off" value="200.000" aria-describedby="amount-err">
+            <span class="field-error" id="amount-err" role="alert"></span>
+          </div>
+
+          <div>
+            <span class="field-label" style="margin-bottom:8px">Chọn nhanh</span>
+            <div class="quick-grid" id="quick-amounts">
+              <button type="button" class="quick-chip num" data-amt="50000">50.000</button>
+              <button type="button" class="quick-chip num" data-amt="200000">200.000</button>
+              <button type="button" class="quick-chip num" data-amt="500000">500.000</button>
+              <button type="button" class="quick-chip num" data-amt="2000000">2 triệu</button>
+              <button type="button" class="quick-chip num" data-amt="5000000">5 triệu</button>
+              <button type="button" class="quick-chip num" data-amt="20000000">20 triệu</button>
+            </div>
+          </div>
+
+          <div class="field">
+            <label class="field-label" for="tx-note">Lời nhắn (tuỳ chọn)</label>
+            <input class="input" id="tx-note" type="text" maxlength="60" value="Chuyển tiền">
+          </div>
+        </div>
+
+        <div class="sticky-actions">
+          <button type="button" class="btn btn-primary btn-block" id="to-step-confirm">Tiếp tục</button>
+        </div>
       </div>
-    </section>
+    </div>
 
-    <button type="button" class="send" id="send">Chuyển tiền</button>
+    <!-- 4. BƯỚC 3: XÁC NHẬN -->
+    <div class="screen" id="view-confirm" aria-label="Bước 3: Xác nhận giao dịch">
+      <header class="sub-bar">
+        <div class="sub-title">
+          <button type="button" class="btn btn-ghost btn-icon" data-go="amount" aria-label="Quay lại nhập số tiền">
+            <svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="19" y1="12" x2="5" y2="12"/><polyline points="12 19 5 12 12 5"/></svg>
+          </button>
+          <h2>Xác nhận giao dịch</h2>
+        </div>
+        <span class="step-tag num">Bước 3/3</span>
+      </header>
 
-    <section class="card result" id="result" aria-live="polite" aria-atomic="true"></section>
+      <div class="content">
+        <div class="confirm-hero">
+          <small>Số tiền chuyển</small>
+          <div class="big-amt num" id="confirm-amt">200.000 ₫</div>
+        </div>
 
-    <button type="button" class="ghost" id="newdev">
-      <svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="2" width="14" height="20" rx="2" ry="2"/><path d="M12 18h.01"/><path d="M19 7l3 3-3 3"/></svg>
-      Đăng nhập trên điện thoại khác
-    </button>
+        <div class="kv-card">
+          <div class="kv-row"><span>Người nhận</span><strong id="confirm-to">Mẹ</strong></div>
+          <div class="kv-row"><span>Tài khoản nguồn</span><strong id="confirm-from">Ví NovaPay · An</strong></div>
+          <div class="kv-row"><span>Phí giao dịch</span><strong style="color:var(--success)">0 ₫ (Miễn phí)</strong></div>
+          <div class="kv-row"><span>Lời nhắn</span><strong id="confirm-note">Chuyển tiền</strong></div>
+        </div>
 
-    <section class="card" aria-label="Lịch sử giao dịch gần đây">
-      <span class="field-label">Giao dịch vừa thực hiện</span>
-      <div class="hist" id="hist" aria-live="polite">
-        <div class="empty sub">Chưa có giao dịch nào trong phiên này.</div>
+        <div class="sticky-actions">
+          <button type="button" class="btn btn-primary btn-block" id="confirm-send">Xác nhận chuyển tiền</button>
+          <button type="button" class="btn btn-ghost btn-block" data-go="amount">Chỉnh sửa số tiền</button>
+        </div>
       </div>
-    </section>
-  </main>
+    </div>
+
+    <!-- 5A. KẾT QUẢ: THÀNH CÔNG (ALLOW / DEGRADED / OTP VERIFIED) -->
+    <div class="screen" id="view-success" aria-label="Kết quả chuyển tiền thành công">
+      <div class="content">
+        <div class="result-hero">
+          <span class="result-circle success" aria-hidden="true">
+            <svg class="ic ic-lg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
+          </span>
+          <h2 id="success-title">Chuyển tiền thành công</h2>
+          <p id="success-sub">Giao dịch đã được xử lý an toàn.</p>
+          <div class="result-amt num" id="success-amt">200.000 ₫</div>
+        </div>
+
+        <div class="degraded-note" id="degraded-note" role="status">
+          Giao dịch đã hoàn tất — đang kiểm tra bổ sung ở tầng nền.
+        </div>
+
+        <div class="kv-card">
+          <div class="kv-row"><span>Người nhận</span><strong id="suc-to">Mẹ</strong></div>
+          <div class="kv-row"><span>Mã giao dịch</span><strong class="mono" id="suc-txid" style="font-size:12px"></strong></div>
+          <div class="kv-row"><span>Thời gian</span><strong class="num" id="suc-time"></strong></div>
+          <div class="kv-row"><span>Phí giao dịch</span><strong style="color:var(--success)">0 ₫</strong></div>
+        </div>
+
+        <details class="tech-panel" id="suc-tech">
+          <summary>Chi tiết kỹ thuật <span style="color:var(--text-3)">Mở rộng</span></summary>
+          <div class="tech-grid" id="suc-tech-grid"></div>
+        </details>
+
+        <div class="sticky-actions">
+          <button type="button" class="btn btn-primary btn-block" data-go="home">Về trang chủ</button>
+          <button type="button" class="btn btn-secondary btn-block" data-go="amount">Chuyển giao dịch khác</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- 5B. KẾT QUẢ: BỊ CHẶN (BLOCK) -->
+    <div class="screen" id="view-block" aria-label="Giao dịch bị chặn">
+      <div class="content">
+        <div class="result-hero is-danger">
+          <span class="result-circle danger" aria-hidden="true">
+            <svg class="ic ic-lg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><line x1="9" y1="9" x2="15" y2="15"/><line x1="15" y1="9" x2="9" y2="15"/></svg>
+          </span>
+          <h2 style="color:var(--danger)">Giao dịch bị chặn</h2>
+          <p>Chúng tôi tạm dừng giao dịch để bảo vệ tài khoản của bạn.</p>
+          <div class="result-amt num" id="blk-amt">20.000.000 ₫</div>
+        </div>
+
+        <div>
+          <span class="field-label" style="margin-bottom:8px">Lý do bảo vệ</span>
+          <ul class="reason-list" id="blk-reasons"></ul>
+        </div>
+
+        <details class="tech-panel" id="blk-tech">
+          <summary>Chi tiết kỹ thuật <span style="color:var(--text-3)">Mở rộng</span></summary>
+          <div class="tech-grid" id="blk-tech-grid"></div>
+        </details>
+
+        <div class="sticky-actions">
+          <button type="button" class="btn btn-danger btn-block" id="contact-support-btn">Liên hệ hỗ trợ</button>
+          <button type="button" class="btn btn-secondary btn-block" data-go="home">Về trang chủ</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- BOTTOM SHEET NHẬP OTP (FLAG) -->
+    <div class="sheet-backdrop" id="otp-sheet" role="dialog" aria-modal="true" aria-labelledby="otp-title">
+      <div class="sheet">
+        <div style="display:flex;align-items:center;gap:12px;margin-bottom:12px">
+          <span class="result-circle warning" style="width:44px;height:44px" aria-hidden="true">
+            <svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
+          </span>
+          <div>
+            <h2 id="otp-title" style="margin:0;font-size:16px">Xác minh giao dịch bằng OTP</h2>
+            <p id="otp-reason" style="margin:2px 0 0;font-size:13px;color:var(--text-2)">Bạn vừa chuyển nhiều lần trong 1 phút.</p>
+          </div>
+        </div>
+
+        <div class="otp-code-banner">
+          <span>Mã OTP demo</span>
+          <strong class="mono" id="otp-demo-code" style="font-size:16px;letter-spacing:2px">482 910</strong>
+        </div>
+
+        <div class="otp-boxes" id="otp-boxes" role="group" aria-label="Nhập 6 chữ số OTP">
+          <input class="otp-box num" type="text" inputmode="numeric" maxlength="1" aria-label="Chữ số OTP thứ 1">
+          <input class="otp-box num" type="text" inputmode="numeric" maxlength="1" aria-label="Chữ số OTP thứ 2">
+          <input class="otp-box num" type="text" inputmode="numeric" maxlength="1" aria-label="Chữ số OTP thứ 3">
+          <input class="otp-box num" type="text" inputmode="numeric" maxlength="1" aria-label="Chữ số OTP thứ 4">
+          <input class="otp-box num" type="text" inputmode="numeric" maxlength="1" aria-label="Chữ số OTP thứ 5">
+          <input class="otp-box num" type="text" inputmode="numeric" maxlength="1" aria-label="Chữ số OTP thứ 6">
+        </div>
+        <span class="field-error" id="otp-err" role="alert"></span>
+
+        <details class="tech-panel" id="otp-tech" style="margin:8px 0 14px">
+          <summary>Chi tiết kỹ thuật <span style="color:var(--text-3)">Mở rộng</span></summary>
+          <div class="tech-grid" id="otp-tech-grid"></div>
+        </details>
+
+        <div style="display:flex;flex-direction:column;gap:8px">
+          <button type="button" class="btn btn-primary btn-block" id="otp-verify-btn">Xác nhận OTP</button>
+          <button type="button" class="btn btn-ghost btn-block" id="otp-cancel-btn">Huỷ giao dịch</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- MODAL HỖ TRỢ GIẢ LẬP -->
+    <div class="sheet-backdrop" id="support-sheet" role="dialog" aria-modal="true" aria-labelledby="support-title">
+      <div class="sheet">
+        <h2 id="support-title" style="margin:0 0 8px;font-size:18px">Trung tâm hỗ trợ NovaPay</h2>
+        <p style="margin:0 0 12px;color:var(--text-2);font-size:14px">
+          Nếu bạn là chủ tài khoản và muốn xác minh giao dịch vừa bị chặn, vui lòng liên hệ tổng đài hỗ trợ 24/7 (mô phỏng).
+        </p>
+        <div class="kv-card" style="margin-bottom:14px">
+          <div class="kv-row"><span>Tổng đài (demo)</span><strong class="mono">1900 0000</strong></div>
+          <div class="kv-row"><span>Mã yêu cầu</span><strong class="mono" id="support-ref">NP-0000</strong></div>
+        </div>
+        <button type="button" class="btn btn-primary btn-block" id="support-close-btn">Đã hiểu</button>
+      </div>
+    </div>
+  </div>
 </div>
+
 <script>
-const qs = new URLSearchParams(location.search);
-const acc = qs.get("acc") || "demo-an";
-const runId = qs.get("run") || "wallet";
-document.getElementById("name").textContent = qs.get("name") || "An";
-const devKey = "dev:" + acc;
-let device = qs.get("dev") || localStorage.getItem(devKey) || ("dev-" + acc + "-1");
-localStorage.setItem(devKey, device);
-let to = "me", n = 0;
+const SESSION_KEY = "novapay_session";
 const $ = (id) => document.getElementById(id);
-const parseAmt = () => Number($("amount").value.replace(/\D/g, ""));
-const fmt = (v) => Number(v).toLocaleString("vi-VN");
+const qs = new URLSearchParams(location.search);
+
+// Kiểm tra phiên đăng nhập giả lập; chưa đăng nhập → chuyển hướng /login
+let session = null;
+try {
+  session = JSON.parse(sessionStorage.getItem(SESSION_KEY) || "null");
+} catch {}
+if (!session || !session.accountId) {
+  const next = new URLSearchParams(location.search);
+  const s = next.toString() ? `?${next.toString()}` : "";
+  location.replace("/login" + s);
+  throw new Error("redirecting_to_login");
+}
+
+const fmtVnd = new Intl.NumberFormat("vi-VN");
+const fmtMoney = (n) => fmtVnd.format(Number(n)) + " ₫";
+const fmtTime = (ms) => new Intl.DateTimeFormat("vi-VN", {
+  timeZone: "Asia/Ho_Chi_Minh",
+  hour: "2-digit",
+  minute: "2-digit",
+  second: "2-digit",
+  hour12: false,
+}).format(new Date(ms));
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
-$("dev").textContent = device;
 
-const TO_LABEL = { me: "Mẹ", shop: "Cửa hàng", lan: "Lan", stranger: "Người lạ" };
-const ICONS = {
-  allow: '<svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg>',
-  flag: '<svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>',
-  block: '<svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><line x1="4.93" y1="4.93" x2="19.07" y2="19.07"/></svg>',
-  neutral: '<svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><line x1="12" y1="16" x2="12" y2="12"/><line x1="12" y1="8" x2="12.01" y2="8"/></svg>',
+const CONTACTS = {
+  me:       { id: "me",       name: "Mẹ",       initial: "M", sub: "Ví NovaPay · Danh bạ gia đình" },
+  shop:     { id: "shop",     name: "Cửa hàng", initial: "C", sub: "NovaPay Merchant · Thanh toán quen" },
+  lan:      { id: "lan",      name: "Lan",      initial: "L", sub: "Ví NovaPay · Bạn bè" },
+  stranger: { id: "stranger", name: "Người lạ", initial: "N", sub: "Tài khoản ngoài danh bạ" },
 };
 
-$("to").onclick = (e) => {
-  const b = e.target.closest("button");
-  if (!b) return;
-  to = b.dataset.to;
-  [...$("to").children].forEach((x) => {
-    const active = x === b;
-    x.classList.toggle("on", active);
-    x.setAttribute("aria-pressed", String(active));
+const HUMAN_REASON = {
+  velocity: (d) => `Bạn vừa chuyển ${d?.count ?? "nhiều"} lần trong ${(d?.windowMs ?? 60000) / 1000} giây.`,
+  amount_spike: (d) => `Số tiền gấp ${d?.ratio ?? "nhiều"} lần mức chi tiêu thường ngày (${d?.median ? fmtMoney(d.median) : ""}).`,
+  new_device: () => "Giao dịch thực hiện từ thiết bị chưa từng dùng với tài khoản này.",
+  ml_score: () => "Hệ thống phát hiện mẫu giao dịch khác với thói quen gần đây.",
+};
+
+let balance = Number(session.balance ?? 48250000);
+let balanceHidden = false;
+let selectedTo = "me";
+let txSeq = 0;
+let recentTxs = [];
+let pendingOtpTx = null;
+let currentOtpCode = "";
+
+function showToast(msg) {
+  const el = document.createElement("div");
+  el.className = "toast";
+  el.textContent = msg;
+  $("toasts").appendChild(el);
+  setTimeout(() => el.remove(), 2800);
+}
+
+function showView(name) {
+  document.querySelectorAll(".screen").forEach((el) => el.classList.remove("active"));
+  const target = $("view-" + name);
+  if (target) {
+    target.classList.add("active");
+    target.scrollTop = 0;
+  }
+}
+
+function renderBalance() {
+  $("balance-val").textContent = balanceHidden ? "•••••••• ₫" : fmtMoney(balance);
+}
+
+// Khởi tạo thông tin tài khoản
+$("user-name").textContent = session.displayName || "An";
+$("user-avatar").textContent = (session.displayName || "A").trim().charAt(0).toUpperCase();
+$("user-phone").textContent = session.phone || "0901 234 001";
+$("user-device-short").textContent = session.deviceId || "";
+$("confirm-from").textContent = `Ví NovaPay · ${session.displayName || "An"}`;
+renderBalance();
+
+if (session.isNewDevice) {
+  $("new-device-banner").classList.add("show");
+}
+
+$("close-newdev-banner").onclick = () => $("new-device-banner").classList.remove("show");
+
+$("toggle-balance").onclick = () => {
+  balanceHidden = !balanceHidden;
+  renderBalance();
+};
+
+$("bell-btn").onclick = () => {
+  if (session.isNewDevice) {
+    showToast("Thông báo bảo mật: tài khoản vừa đăng nhập từ thiết bị mới.");
+  } else {
+    showToast("Tài khoản đang được bảo vệ bởi lớp kiểm tra tức thì.");
+  }
+};
+
+$("logout-btn").onclick = () => {
+  sessionStorage.removeItem(SESSION_KEY);
+  const next = new URLSearchParams();
+  if (session.runId && session.runId !== "wallet") next.set("run", session.runId);
+  if (qs.get("accPrefix")) next.set("accPrefix", qs.get("accPrefix"));
+  const s = next.toString() ? `?${next.toString()}` : "";
+  location.replace("/login" + s);
+};
+
+// Điều hướng cơ bản
+document.querySelectorAll("[data-go]").forEach((btn) => {
+  btn.addEventListener("click", () => showView(btn.dataset.go));
+});
+
+$("act-transfer").onclick = () => showView("recipient");
+$("act-history").onclick = () => $("recent-section").scrollIntoView({ behavior: "smooth", block: "start" });
+
+// Bước 1: chọn người nhận
+const recBtns = [...document.querySelectorAll(".recipient-btn")];
+function setRecipient(key) {
+  selectedTo = CONTACTS[key] ? key : "me";
+  const c = CONTACTS[selectedTo];
+  recBtns.forEach((b) => {
+    const on = b.dataset.to === selectedTo;
+    b.classList.toggle("selected", on);
+    b.setAttribute("aria-pressed", String(on));
   });
-};
-$("quick").onclick = (e) => { const b = e.target.closest("button"); if (b) $("amount").value = fmt(b.dataset.a); };
-$("amount").oninput = () => { const v = parseAmt(); $("amount").value = v ? fmt(v) : ""; };
-$("newdev").onclick = () => {
-  device = "dev-" + acc + "-" + Math.random().toString(36).slice(2, 6);
-  localStorage.setItem(devKey, device);
-  $("dev").textContent = device;
-};
-
-const RULE = {
-  velocity: (d) => `Giao dịch dồn dập: ${d.count} lần trong ${d.windowMs / 1000} giây`,
-  amount_spike: (d) => `Số tiền gấp ${d.ratio} lần mức thường ngày (${fmt(d.median)} ₫)`,
-  new_device: (d) => `Thiết bị lạ, tài khoản đã quen ${d.knownDevices} thiết bị`,
-  ml_score: (d) => `Mô hình bất thường: điểm ${d.score} ≥ ngưỡng ${d.threshold}`,
-};
-const LOOK = {
-  allow: ["var(--allow)", ICONS.allow, "Chuyển thành công", "Không có dấu hiệu bất thường"],
-  flag: ["var(--flag)", ICONS.flag, "Cần xác minh thêm", "Giao dịch được giữ lại, yêu cầu nhập OTP"],
-  block: ["var(--block)", ICONS.block, "Giao dịch bị chặn", "Nhiều dấu hiệu gian lận cùng lúc"],
-  degraded: ["var(--muted)", ICONS.neutral, "Chuyển thành công", "Không kiểm tra được tại edge (fail-open)"],
-  skipped: ["var(--muted)", ICONS.neutral, "Chuyển thành công", "Tắt kiểm tra inline"],
+  $("amt-to-av").textContent = c.initial;
+  $("amt-to-name").textContent = c.name;
+  $("confirm-to").textContent = c.name;
+}
+recBtns.forEach((b) => {
+  b.onclick = () => setRecipient(b.dataset.to);
+});
+setRecipient("me");
+$("to-step-amount").onclick = () => {
+  showView("amount");
+  $("amount-input").focus();
 };
 
-async function send() {
+// Bước 2: nhập số tiền
+const parseAmt = () => Number($("amount-input").value.replace(/\D/g, ""));
+$("amount-input").addEventListener("input", () => {
+  const v = parseAmt();
+  $("amount-input").value = v ? fmtVnd.format(v) : "";
+  $("amount-err").textContent = "";
+  $("amount-input").classList.remove("input-err");
+});
+$("quick-amounts").addEventListener("click", (e) => {
+  const b = e.target.closest("button[data-amt]");
+  if (!b) return;
+  $("amount-input").value = fmtVnd.format(Number(b.dataset.amt));
+  $("amount-err").textContent = "";
+  $("amount-input").classList.remove("input-err");
+});
+
+$("to-step-confirm").onclick = () => {
+  const amt = parseAmt();
+  if (!amt || amt < 1000 || amt > 500000000) {
+    $("amount-err").textContent = "Số tiền phải từ 1.000 ₫ đến 500.000.000 ₫.";
+    $("amount-input").classList.add("input-err");
+    $("amount-input").focus();
+    return;
+  }
+  $("confirm-amt").textContent = fmtMoney(amt);
+  $("confirm-note").textContent = $("tx-note").value.trim() || "Chuyển tiền";
+  showView("confirm");
+};
+
+function renderTechGrid(containerId, { r, ms }) {
+  const hitsStr = (r.hits || []).length ? r.hits.map((h) => h.rule).join(", ") : "không có";
+  $(containerId).innerHTML = `
+    <div class="tech-item"><small>Quyết định Edge</small><strong class="mono">${esc(String(r.decision || "error").toUpperCase())}</strong></div>
+    <div class="tech-item"><small>Phản hồi HTTP</small><strong class="mono">${ms} ms</strong></div>
+    <div class="tech-item"><small>Điểm biên (PoP)</small><strong class="mono">${esc(r.colo || "local")}</strong></div>
+    <div class="tech-item"><small>Đường gửi</small><strong class="mono">${esc(r.via || "—")}</strong></div>
+    <div class="tech-item"><small>Luật kích hoạt</small><strong class="mono">${esc(hitsStr)}</strong></div>
+    <div class="tech-item"><small>Điểm ML</small><strong class="mono">${r.score != null ? r.score : "—"}</strong></div>
+  `;
+}
+
+function pushRecent({ toName, amount, status, timeMs }) {
+  recentTxs.unshift({ toName, amount, status, timeMs });
+  if (recentTxs.length > 8) recentTxs.pop();
+  const badgeMap = {
+    allow:    ["badge-success", "Thành công"],
+    degraded: ["badge-info",    "Đang kiểm tra"],
+    flag:     ["badge-warning", "Cần OTP"],
+    block:    ["badge-danger",  "Đã chặn"],
+    error:    ["badge-danger",  "Lỗi"],
+  };
+  $("recent-list").innerHTML = recentTxs.map((t) => {
+    const [cls, lbl] = badgeMap[t.status] || badgeMap.allow;
+    return `<div class="tx-item">
+      <div class="tx-left">
+        <span class="tx-avatar" aria-hidden="true">${esc(t.toName.charAt(0))}</span>
+        <div class="tx-info">
+          <strong>${esc(t.toName)}</strong>
+          <small class="num">${fmtTime(t.timeMs)}</small>
+        </div>
+      </div>
+      <div class="tx-right">
+        <span class="tx-amt num">-${fmtMoney(t.amount)}</span>
+        <span class="badge ${cls}">${lbl}</span>
+      </div>
+    </div>`;
+  }).join("");
+}
+
+function showSuccess({ r, amount, toName, ms, timeMs, verifiedOtp = false }) {
+  balance = Math.max(0, balance - amount);
+  session.balance = balance;
+  sessionStorage.setItem(SESSION_KEY, JSON.stringify(session));
+  renderBalance();
+
+  $("success-title").textContent = verifiedOtp ? "Đã xác minh OTP · Chuyển thành công" : "Chuyển tiền thành công";
+  $("success-sub").textContent = verifiedOtp ? "Giao dịch đã được xác nhận qua mã OTP." : "Giao dịch đã được xử lý an toàn.";
+  $("success-amt").textContent = fmtMoney(amount);
+  $("suc-to").textContent = toName;
+  $("suc-txid").textContent = r.txId || "—";
+  $("suc-time").textContent = fmtTime(timeMs);
+  $("degraded-note").classList.toggle("show", r.decision === "degraded");
+  $("suc-tech").open = false;
+  renderTechGrid("suc-tech-grid", { r, ms });
+  showView("success");
+}
+
+function openOtpSheet({ r, amount, toName, ms, timeMs }) {
+  pendingOtpTx = { r, amount, toName, ms, timeMs };
+  currentOtpCode = String(Math.floor(100000 + Math.random() * 900000));
+  $("otp-demo-code").textContent = currentOtpCode.slice(0, 3) + " " + currentOtpCode.slice(3);
+  const firstHit = (r.hits || [])[0];
+  $("otp-reason").textContent = firstHit && HUMAN_REASON[firstHit.rule]
+    ? HUMAN_REASON[firstHit.rule](firstHit.detail)
+    : "Giao dịch cần xác minh thêm để đảm bảo an toàn.";
+  $("otp-err").textContent = "";
+  $("otp-tech").open = false;
+  renderTechGrid("otp-tech-grid", { r, ms });
+
+  const boxes = [...$("otp-boxes").querySelectorAll(".otp-box")];
+  boxes.forEach((b) => (b.value = ""));
+  $("otp-sheet").classList.add("open");
+  boxes[0].focus();
+}
+
+// Xử lý 6 ô OTP (auto-advance, backspace, paste)
+const otpBoxes = [...$("otp-boxes").querySelectorAll(".otp-box")];
+otpBoxes.forEach((box, idx) => {
+  box.addEventListener("input", () => {
+    const d = box.value.replace(/\D/g, "").slice(0, 1);
+    box.value = d;
+    $("otp-err").textContent = "";
+    if (d && idx < otpBoxes.length - 1) otpBoxes[idx + 1].focus();
+  });
+  box.addEventListener("keydown", (e) => {
+    if (e.key === "Backspace" && !box.value && idx > 0) {
+      otpBoxes[idx - 1].focus();
+    }
+  });
+  box.addEventListener("paste", (e) => {
+    const text = (e.clipboardData || window.clipboardData).getData("text").replace(/\D/g, "").slice(0, 6);
+    if (!text) return;
+    e.preventDefault();
+    text.split("").forEach((ch, i) => { if (otpBoxes[i]) otpBoxes[i].value = ch; });
+    otpBoxes[Math.min(text.length, 5)].focus();
+  });
+});
+
+$("otp-verify-btn").onclick = () => {
+  const code = otpBoxes.map((b) => b.value).join("");
+  if (code.length < 6) {
+    $("otp-err").textContent = "Vui lòng nhập đủ 6 chữ số OTP.";
+    return;
+  }
+  if (code !== currentOtpCode) {
+    $("otp-err").textContent = "Mã OTP chưa khớp với mã demo hiển thị ở trên.";
+    return;
+  }
+  $("otp-sheet").classList.remove("open");
+  if (pendingOtpTx) {
+    showSuccess({ ...pendingOtpTx, verifiedOtp: true });
+    pendingOtpTx = null;
+  }
+};
+
+$("otp-cancel-btn").onclick = () => {
+  $("otp-sheet").classList.remove("open");
+  pendingOtpTx = null;
+  showToast("Đã huỷ giao dịch chưa xác minh OTP.");
+  showView("home");
+};
+
+$("contact-support-btn").onclick = () => {
+  $("support-ref").textContent = "NP-" + String(Date.now()).slice(-6);
+  $("support-sheet").classList.add("open");
+};
+$("support-close-btn").onclick = () => $("support-sheet").classList.remove("open");
+
+// Bước 3 → gọi POST /tx thật
+async function submitTransaction() {
   const amount = parseAmt();
-  if (!amount) return;
-  const btn = $("send");
+  const c = CONTACTS[selectedTo] || CONTACTS.me;
+  const btn = $("confirm-send");
   btn.disabled = true;
-  btn.textContent = "Đang kiểm tra tại edge…";
-  btn.setAttribute("aria-busy", "true");
+  btn.classList.add("is-loading");
+  btn.innerHTML = '<span class="spinner" aria-hidden="true"></span> Đang xử lý giao dịch…';
 
-  const body = { txId: `${runId}:${acc}:${Date.now()}-${++n}`, runId, accountId: acc, toAccount: acc + "-" + to, amount, deviceId: device, sentAt: Date.now() };
+  const runId = session.runId || "wallet";
+  const body = {
+    txId: `${runId}:${session.accountId}:${Date.now()}-${++txSeq}`,
+    runId,
+    accountId: session.accountId,
+    toAccount: `${session.accountId}-${c.id}`,
+    amount,
+    deviceId: session.deviceId,
+    sentAt: Date.now(),
+  };
+
   const t0 = performance.now();
   let r;
   try {
-    const res = await fetch("/tx", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
+    const res = await fetch("/tx", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(body),
+    });
     r = await res.json();
-  } catch (e) {
-    r = { ok: false, error: "Không kết nối được tới máy chủ (" + String(e?.message ?? e) + ")" };
+  } catch (err) {
+    r = { ok: false, error: "Không kết nối được tới máy chủ (" + String(err?.message ?? err) + ")" };
   }
   const ms = Math.round(performance.now() - t0);
-  btn.disabled = false;
-  btn.textContent = "Chuyển tiền";
-  btn.setAttribute("aria-busy", "false");
+  const timeMs = Date.now();
 
-  const el = $("result");
+  btn.disabled = false;
+  btn.classList.remove("is-loading");
+  btn.textContent = "Xác nhận chuyển tiền";
+
   if (!r.ok) {
-    el.style.setProperty("--c", "var(--block)");
-    el.innerHTML = `<div class="result-head"><div class="title">${ICONS.block} Giao dịch thất bại</div><span class="pill">ERROR</span></div>
-      <div class="sub">${esc(r.error)}</div>
-      <button type="button" class="retry-inline" id="retry-tx">Thử gửi lại</button>`;
-    const retryBtn = document.getElementById("retry-tx");
-    if (retryBtn) retryBtn.onclick = () => send();
-  } else {
-    const [c, icon, title, sub] = LOOK[r.decision] || LOOK.allow;
-    el.style.setProperty("--c", c);
-    el.innerHTML = `<div class="result-head"><div class="title">${icon} ${title}</div><span class="pill">${String(r.decision).toUpperCase()}</span></div>
-      <div class="sub">${fmt(amount)} ₫ → ${TO_LABEL[to] || to} · ${sub}</div>
-      ${r.hits.length ? `<ul class="hits">${r.hits.map((h) => `<li>${esc((RULE[h.rule] || (() => h.rule))(h.detail))}</li>`).join("")}</ul>` : ""}
-      <div class="meta"><span>phản hồi <b>${ms} ms</b></span><span>xử lý tại <b>${esc(r.colo || "local")}</b></span>${r.score != null ? `<span>điểm ML <b>${r.score}</b></span>` : ""}</div>`;
+    pushRecent({ toName: c.name, amount, status: "error", timeMs });
+    showToast("Giao dịch thất bại: " + (r.error || "lỗi không xác định"));
+    return;
   }
-  el.classList.remove("show"); void el.offsetWidth; el.classList.add("show");
-  const empty = $("hist").querySelector(".empty"); if (empty) empty.remove();
-  const c = r.ok ? (LOOK[r.decision] || LOOK.allow)[0] : "var(--block)";
-  const tag = r.ok ? String(r.decision).toUpperCase() : "LỖI";
-  $("hist").insertAdjacentHTML("afterbegin", `<div class="h" style="--c:${c}"><span class="h-tag">${tag}</span><span>${fmt(amount)} ₫ → ${TO_LABEL[to] || to}</span><span class="ms">${ms} ms</span></div>`);
-  while ($("hist").children.length > 6) $("hist").lastChild.remove();
+
+  pushRecent({ toName: c.name, amount, status: r.decision, timeMs });
+
+  if (r.decision === "flag") {
+    openOtpSheet({ r, amount, toName: c.name, ms, timeMs });
+    return;
+  }
+  if (r.decision === "block") {
+    $("blk-amt").textContent = fmtMoney(amount);
+    const reasons = (r.hits || []).map((h) => (HUMAN_REASON[h.rule] ? HUMAN_REASON[h.rule](h.detail) : h.rule));
+    if (!reasons.length) reasons.push("Phát hiện nhiều dấu hiệu rủi ro trên giao dịch này.");
+    $("blk-reasons").innerHTML = reasons.map((txt) => `
+      <li>
+        <svg class="ic ic-sm" viewBox="0 0 24 24" fill="none" stroke="var(--danger)" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" style="margin-top:2px" aria-hidden="true"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
+        <span>${esc(txt)}</span>
+      </li>
+    `).join("");
+    $("blk-tech").open = false;
+    renderTechGrid("blk-tech-grid", { r, ms });
+    showView("block");
+    return;
+  }
+
+  // allow | degraded | skipped
+  showSuccess({ r, amount, toName: c.name, ms, timeMs });
 }
-$("send").onclick = send;
+
+$("confirm-send").onclick = submitTransaction;
 </script>
 </body>
 </html>

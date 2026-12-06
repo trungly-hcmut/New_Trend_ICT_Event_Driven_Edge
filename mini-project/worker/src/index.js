@@ -9,8 +9,14 @@ import { handleExport, handleReset } from "./api/export.js";
 import { json, authorized } from "./api/common.js";
 import dashboardHtml from "./pages/dashboard.html";
 import walletHtml from "./pages/wallet.html";
+import loginHtml from "./pages/login.html";
+import { injectDesignSystem } from "./pages/design-system.js";
 
 export { AccountState } from "./durable/account.js";
+
+const dashboardPage = injectDesignSystem(dashboardHtml);
+const walletPage = injectDesignSystem(walletHtml);
+const loginPage = injectDesignSystem(loginHtml);
 
 const html = (body) => new Response(body, { headers: { "Content-Type": "text/html; charset=utf-8", "Cache-Control": "no-store" } });
 
@@ -43,8 +49,9 @@ export default {
         const w = url.searchParams.get("windowMin");
         return json({ ok: true, ...(await runBatch(env, ctx, { trigger: "manual", windowMin: w === null ? undefined : Number(w) })) });
       }
-      if (path === "/dashboard") return html(dashboardHtml);
-      if (path === "/") return html(walletHtml);
+      if (path === "/dashboard") return html(dashboardPage);
+      if (path === "/login") return html(loginPage);
+      if (path === "/") return html(walletPage);
       return json({ ok: false, error: "not_found" }, 404);
     } catch (err) {
       console.log(JSON.stringify({ error: "unhandled", path, message: String(err?.stack ?? err) }));

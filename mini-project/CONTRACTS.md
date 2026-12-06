@@ -8,7 +8,8 @@ Quy ước: thời gian là **mili-giây epoch** (số nguyên), tiền là **VN
 
 | Route | Chủ | Key | Mô tả |
 |---|---|---|---|
-| `GET /` | B | – | Trang ví mô phỏng (`wallet.html`) để gửi giao dịch thủ công khi demo |
+| `GET /` | B | – | Trang ví điện tử mô phỏng NovaPay (`wallet.html`); nếu chưa có phiên trong `sessionStorage` thì chuyển hướng sang `/login` |
+| `GET /login` | B | – | Màn hình đăng nhập giả lập (`login.html`, không gửi hay lưu mật khẩu); tạo phiên trong `sessionStorage` và gắn `deviceId` bền theo trình duyệt |
 | `POST /tx` | A | – | Nhận một giao dịch (§2), trả quyết định (§3). `?inline=0` bỏ qua tầng edge (đo chi phí); `?site=central` dùng DO ghim vùng `CENTRAL_LOCATION` (mặc định `site=edge`). Sai method trả `405 {"ok":false,"error":"method_not_allowed"}` |
 | `GET /tx/probe?accountId=&amount=&deviceId=&site=` | A | – | Như `POST /tx` nhưng nhận qua GET (cho probe Globalping); hỗ trợ `?site=central` (mặc định `edge`) và `?inline=0`. Mặc định `accountId="probe"`, `amount=100000`, `deviceId="probe-device"`, `toAccount="probe-merchant"`; server tự tạo `txId`, `runId = "probe-<YYYYMMDD>"`. Baseline tập trung có route tương ứng |
 | `GET /health` | A | – | `{"ok":true}` |
