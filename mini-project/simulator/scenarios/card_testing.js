@@ -8,7 +8,7 @@ export function cardTesting(rng, acc, { startMs, caseId }) {
   // 4 giao dịch nhỏ rải trong ~38–42 s
   const offsets = [0, rng.int(8_000, 11_000), rng.int(19_000, 24_000), rng.int(31_000, 38_000)];
   for (let i = 0; i < 4; i++) {
-    const smallAmt = clampAmount(Math.max(10_000, Math.min(50_000, acc.medianAmount * rng.float(0.08, 0.2))));
+    const smallAmt = clampAmount(Math.max(20_000, Math.min(120_000, acc.medianAmount * rng.float(0.25, 0.45))));
     events.push({
       offsetMs: startMs + offsets[i],
       accountId: acc.accountId,
@@ -20,9 +20,9 @@ export function cardTesting(rng, acc, { startMs, caseId }) {
       caseId,
     });
   }
-  // Giao dịch thứ 5 sau ~47–52 s: 3–4 × trung vị (< ngưỡng amount_spike 5×, tổng 5 tx/60s <= velocityMax 5)
-  const fifthOffset = rng.int(46_000, 52_000);
-  const bigAmt = clampAmount(acc.medianAmount * rng.float(3.2, 3.9));
+  // Giao dịch thứ 5 sau ~44–49 s: 3.4–3.9 × trung vị (< ngưỡng amount_spike 5×, tổng 5 tx/60s <= velocityMax 5)
+  const fifthOffset = rng.int(44_000, 49_000);
+  const bigAmt = clampAmount(acc.medianAmount * rng.float(3.4, 3.9));
   events.push({
     offsetMs: startMs + fifthOffset,
     accountId: acc.accountId,

@@ -26,8 +26,8 @@ export function generateAccounts(rng, { count, seed }) {
   return accounts;
 }
 
-export function normalAmount(rng, medianAmount, maxMultiplier = 4.2) {
-  const raw = medianAmount * rng.lognormal(0, 0.35);
+export function normalAmount(rng, medianAmount, maxMultiplier = 2.5) {
+  const raw = medianAmount * rng.lognormal(0, 0.25);
   return clampAmount(Math.min(raw, medianAmount * maxMultiplier));
 }
 
