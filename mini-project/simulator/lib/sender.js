@@ -58,6 +58,7 @@ export async function sendOne(url, runId, e) {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify(payload),
+      signal: AbortSignal.timeout(10_000),
     });
     const respAt = Date.now();
     let body = null;
@@ -92,10 +93,22 @@ export async function dispatchSchedule(scheduled, { target, runId, inlineEnabled
   const results = new Array(scheduled.length);
   const inFlight = new Set();
 
+  let baseStart = startMs;
+  let prevOffset = 0;
+  let prevWall = Date.now();
+
   for (let i = 0; i < scheduled.length; i++) {
     const e = scheduled[i];
-    const waitMs = startMs + e.offsetMs - Date.now();
+    // Nếu máy ngủ (macOS idle sleep) làm đồng hồ nhảy cóc, dịch baseStart để không xả dồn giao dịch gây velocity giả.
+    const nowWall = Date.now();
+    const expectedDelta = Math.max(0, e.offsetMs - prevOffset);
+    if (nowWall - prevWall > expectedDelta + 5_000) {
+      baseStart += (nowWall - prevWall) - expectedDelta;
+    }
+    const waitMs = baseStart + e.offsetMs - Date.now();
     if (waitMs > 0) await sleep(waitMs);
+    prevOffset = e.offsetMs;
+    prevWall = Date.now();
 
     while (inFlight.size >= concurrency) {
       await Promise.race(inFlight);
