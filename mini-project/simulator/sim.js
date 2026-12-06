@@ -7,6 +7,7 @@ import { pathToFileURL } from "node:url";
 import { createRng } from "./lib/rng.js";
 import { generateAccounts, generateWarmup, generateNormalTraffic } from "./lib/accounts.js";
 import { generateScenarios, summarizeSchedule } from "./scenarios/index.js";
+import { dispatchSchedule } from "./lib/sender.js";
 
 const SCENARIOS = new Set([
   "mixed",
@@ -143,7 +144,17 @@ export async function runSimulation(cfg) {
   }));
 
   const outDir = join(cfg.out, runId);
-  const clientRecords = [];
+  let clientRecords = [];
+  if (!cfg.dryRun) {
+    clientRecords = await dispatchSchedule(scheduled, {
+      target: cfg.target,
+      runId,
+      inlineEnabled: cfg.inlineEnabled,
+      site: cfg.site,
+      concurrency: cfg.concurrency,
+      startMs: startedAt,
+    });
+  }
   const finishedAt = Date.now();
   const meta = {
     runId,
