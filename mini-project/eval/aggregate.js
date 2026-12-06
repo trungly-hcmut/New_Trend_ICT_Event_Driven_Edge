@@ -187,6 +187,8 @@ export function renderAggregateMarkdown(agg) {
     lines.push(`| ${tier} | ${ct.totalCases} | ${ct.detectedCases} | ${ct.mlOnlyCases} |`);
   }
   lines.push("");
+  lines.push("> **Lưu ý về tính khái quát của ML:** simulator đã được hiệu chỉnh phân phối số tiền (`09d68bf`) cho kịch bản `card_testing`, và tập huấn luyện (seed 1000) cùng tập đánh giá (seed 42–44) dùng chung bộ sinh dữ liệu (khác seed). Kết quả `ml_score` bắt được `card_testing` thể hiện năng lực phân tách trong điều kiện có kiểm soát, không suy trực tiếp ra dữ liệu ngân hàng thật.");
+  lines.push("");
 
   lines.push("## 4. Chi tiết từng seed");
   lines.push("");
@@ -201,13 +203,20 @@ export function renderAggregateMarkdown(agg) {
     const ic = agg.inlineCost;
     const d50 = ic.inlineOn.median != null && ic.inlineOff.median != null ? (ic.inlineOn.median - ic.inlineOff.median).toFixed(1) : "—";
     const d95 = ic.inlineOn.p95 != null && ic.inlineOff.p95 != null ? (ic.inlineOn.p95 - ic.inlineOff.p95).toFixed(1) : "—";
-    lines.push("## 5. Chi phí kiểm tra inline (RTT phía client)");
+    lines.push("## 5. Chi phí kiểm tra inline (tài khoản ấm và cold start DO)");
     lines.push("");
     lines.push("| Chế độ | n | p50 (CI 95%) | p95 (CI 95%) |");
     lines.push("|---|---:|---:|---:|");
-    lines.push(`| \`inline=1\` (có DO) | ${ic.inlineOn.n} | ${fmtMs(ic.inlineOn.median)} ${fmtCi(ic.inlineOn.medianCi)} | ${fmtMs(ic.inlineOn.p95)} ${fmtCi(ic.inlineOn.p95Ci)} |`);
-    lines.push(`| \`inline=0\` (bỏ DO) | ${ic.inlineOff.n} | ${fmtMs(ic.inlineOff.median)} ${fmtCi(ic.inlineOff.medianCi)} | ${fmtMs(ic.inlineOff.p95)} ${fmtCi(ic.inlineOff.p95Ci)} |`);
-    lines.push(`| **Chênh lệch (inline − tắt)** | — | **${d50} ms** | **${d95} ms** |`);
+    lines.push(`| Warm \`inline=1\` (RTT client) | ${ic.inlineOn.n} | ${fmtMs(ic.inlineOn.median)} ${fmtCi(ic.inlineOn.medianCi)} | ${fmtMs(ic.inlineOn.p95)} ${fmtCi(ic.inlineOn.p95Ci)} |`);
+    lines.push(`| Warm \`inline=0\` (RTT client) | ${ic.inlineOff.n} | ${fmtMs(ic.inlineOff.median)} ${fmtCi(ic.inlineOff.medianCi)} | ${fmtMs(ic.inlineOff.p95)} ${fmtCi(ic.inlineOff.p95Ci)} |`);
+    lines.push(`| **Chênh lệch Warm (on − off)** | — | **${d50} ms** | **${d95} ms** |`);
+    if (ic.serverTimingDo?.n) {
+      lines.push(`| Warm \`Server-Timing: do\` (Worker→DO) | ${ic.serverTimingDo.n} | ${fmtMs(ic.serverTimingDo.median)} ${fmtCi(ic.serverTimingDo.medianCi)} | ${fmtMs(ic.serverTimingDo.p95)} ${fmtCi(ic.serverTimingDo.p95Ci)} |`);
+    }
+    if (ic.coldStart?.n) {
+      lines.push(`| Cold start DO (\`Server-Timing: do\`) | ${ic.coldStart.serverTimingDo?.n ?? ic.coldStart.n} | ${fmtMs(ic.coldStart.serverTimingDo?.median)} ${fmtCi(ic.coldStart.serverTimingDo?.medianCi)} | ${fmtMs(ic.coldStart.serverTimingDo?.p95)} ${fmtCi(ic.coldStart.serverTimingDo?.p95Ci)} |`);
+      lines.push(`| Cold start DO (RTT client) | ${ic.coldStart.clientRtt?.n ?? ic.coldStart.n} | ${fmtMs(ic.coldStart.clientRtt?.median)} ${fmtCi(ic.coldStart.clientRtt?.medianCi)} | ${fmtMs(ic.coldStart.clientRtt?.p95)} ${fmtCi(ic.coldStart.clientRtt?.p95Ci)} |`);
+    }
     lines.push("");
   }
 
