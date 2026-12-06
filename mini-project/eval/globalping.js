@@ -1,7 +1,8 @@
 #!/usr/bin/env node
-// Đo độ trễ đa vùng qua Globalping API (https://api.globalping.io/v1/measurements):
-// 6 vùng (VN, SG, JP, DE, US, BR) × 2 site (edge, central) × 3 vòng × 5 probe (≤ 200 phép đo).
-// Bỏ vòng 1 (khởi tạo Durable Object), tổng hợp vòng 2 và 3.
+// Đo độ trễ đa vùng ghép cặp cùng probe qua Globalping API (F4):
+// 6 vùng (VN, SG, JP, DE, US, BR) × 4 vòng (bỏ vòng 1 khởi tạo DO) × 2 site (edge, central) × 4 probe (192 ≤ 200).
+// Đo edge trước, sau đó đo central với `locations: <edgeMeasurementId>` để ghép đúng từng probe.
+// Chỉ số chính: chênh lệch ghép cặp (central − edge) của Server-Timing `do` (thuần Worker→DO) và `firstByte` (TTFB).
 // Cách chạy: node eval/globalping.js --target https://tx-alert.<subdomain>.workers.dev [--out results]
 import { parseArgs } from "node:util";
 import { mkdirSync, writeFileSync } from "node:fs";
@@ -13,22 +14,32 @@ import { renderEdgeVsCentralChart } from "./lib/svg.js";
 
 const API = "https://api.globalping.io/v1/measurements";
 const REGIONS = ["VN", "SG", "JP", "DE", "US", "BR"];
-const SITES = ["edge", "central"];
-const ROUNDS = 3;
-const PROBE_LIMIT = 5;
+const ROUNDS = 4;
+const PROBE_LIMIT = 4; // 6 × 4 × 2 × 4 = 192 <= 200
 
-async function runMeasurement({ hostname, path, query, country, limit = PROBE_LIMIT }) {
+function parseDoTiming(headers) {
+  const val = headers?.["server-timing"] ?? headers?.["Server-Timing"];
+  if (!val) return null;
+  const m = /do;dur=([\d.]+)/.exec(String(val));
+  return m ? Number(m[1]) : null;
+}
+
+function probeKey(probe) {
+  return [probe?.country ?? "", probe?.city ?? "", probe?.asn ?? "", probe?.network ?? ""].join("|");
+}
+
+async function runMeasurement({ hostname, path, query, locations }) {
   const createRes = await fetch(API, {
     method: "POST",
     headers: {
       "Content-Type": "application/json",
       "Accept": "application/json",
-      "User-Agent": "tx-alert-edu-benchmark/1.0",
+      "User-Agent": "tx-alert-edu-benchmark/2.0",
     },
     body: JSON.stringify({
       type: "http",
       target: hostname,
-      locations: [{ country, limit }],
+      locations,
       measurementOptions: {
         protocol: "HTTPS",
         request: {
@@ -42,29 +53,75 @@ async function runMeasurement({ hostname, path, query, country, limit = PROBE_LI
   });
 
   if (createRes.status === 429) {
-    const retryAfter = Number(createRes.headers.get("retry-after") ?? 10);
-    console.warn(`  [rate-limit] 429 for ${country}, sleeping ${retryAfter}s...`);
-    await sleep(Math.min(retryAfter, 60) * 1000);
-    return runMeasurement({ hostname, path, query, country, limit });
+    const resetSec = Number(createRes.headers.get("retry-after") ?? createRes.headers.get("x-ratelimit-reset") ?? 15);
+    if (resetSec > 120) {
+      throw new Error(`Globalping rate limit exceeded (resets in ${resetSec}s). Retry later.`);
+    }
+    console.warn(`  [rate-limit] 429, sleeping ${resetSec}s...`);
+    await sleep(Math.max(5, resetSec) * 1000);
+    return runMeasurement({ hostname, path, query, locations });
   }
   if (!createRes.ok) {
     const txt = await createRes.text().catch(() => "");
-    throw new Error(`Globalping POST failed (${country}): HTTP ${createRes.status} ${txt.slice(0, 200)}`);
+    throw new Error(`Globalping POST failed: HTTP ${createRes.status} ${txt.slice(0, 200)}`);
   }
   const { id } = await createRes.json();
 
-  // Poll tới khi status !== "in-progress"
   const deadline = Date.now() + 45_000;
   while (Date.now() < deadline) {
     await sleep(1500);
     const pollRes = await fetch(`${API}/${id}`, {
-      headers: { "Accept": "application/json", "User-Agent": "tx-alert-edu-benchmark/1.0" },
+      headers: { "Accept": "application/json", "User-Agent": "tx-alert-edu-benchmark/2.0" },
     });
     if (!pollRes.ok) continue;
     const data = await pollRes.json();
     if (data.status !== "in-progress") return data;
   }
   throw new Error(`Globalping measurement ${id} timed out`);
+}
+
+function extractProbeRecord(p) {
+  const r = p?.result;
+  if (r?.status !== "finished" || r.statusCode !== 200) return null;
+  let body = null;
+  try { body = JSON.parse(r.rawBody ?? "{}"); } catch {}
+  return {
+    key: probeKey(p.probe),
+    city: p.probe?.city ?? "",
+    asn: p.probe?.asn ?? null,
+    colo: body?.colo ?? null,
+    decision: body?.decision ?? null,
+    doMs: parseDoTiming(r.headers),
+    firstByte: Number.isFinite(r.timings?.firstByte) ? r.timings.firstByte : null,
+    total: Number.isFinite(r.timings?.total) ? r.timings.total : null,
+  };
+}
+
+function pairResults(edgeResults, centralResults) {
+  const usedCentral = new Set();
+  const pairs = [];
+  for (let i = 0; i < edgeResults.length; i++) {
+    const e = extractProbeRecord(edgeResults[i]);
+    if (!e) continue;
+    // Khớp đúng probe theo key (country|city|asn|network); fallback theo cùng vị trí nếu trùng mạng
+    let matchIdx = -1;
+    for (let j = 0; j < centralResults.length; j++) {
+      if (usedCentral.has(j)) continue;
+      if (probeKey(centralResults[j]?.probe) === e.key) {
+        matchIdx = j;
+        break;
+      }
+    }
+    if (matchIdx === -1 && i < centralResults.length && !usedCentral.has(i)) {
+      matchIdx = i;
+    }
+    if (matchIdx === -1) continue;
+    const c = extractProbeRecord(centralResults[matchIdx]);
+    if (!c) continue;
+    usedCentral.add(matchIdx);
+    pairs.push({ e, c });
+  }
+  return pairs;
 }
 
 async function main() {
@@ -80,82 +137,132 @@ async function main() {
     console.error("Usage: node eval/globalping.js --target https://tx-alert.<subdomain>.workers.dev [--out results]");
     process.exit(2);
   }
-  const parsed = new URL(values.target);
-  const hostname = parsed.hostname;
+  const hostname = new URL(values.target).hostname;
   const stamp = Date.now().toString(36).slice(-5);
 
-  console.log(`Globalping benchmark: ${hostname} | ${REGIONS.length} regions × ${SITES.length} sites × ${ROUNDS} rounds × ${PROBE_LIMIT} probes`);
+  console.log(`Globalping paired benchmark: ${hostname} | ${REGIONS.length} regions × ${ROUNDS} rounds × 2 sites × ${PROBE_LIMIT} probes (max ${REGIONS.length * ROUNDS * 2 * PROBE_LIMIT} probes)`);
 
   const collected = {};
   for (const region of REGIONS) {
     collected[region] = {
-      edge: { total: [], firstByte: [], colos: new Set(), rawProbes: 0 },
-      central: { total: [], firstByte: [], colos: new Set(), rawProbes: 0 },
+      edgeDo: [],
+      centralDo: [],
+      diffDo: [],
+      edgeFb: [],
+      centralFb: [],
+      diffFb: [],
+      edgeTotal: [],
+      centralTotal: [],
+      diffTotal: [],
+      degradedExcluded: 0,
+      validPairs: 0,
+      colos: new Set(),
     };
   }
 
-  let totalProbes = 0;
+  let totalProbesSent = 0;
 
   for (let round = 1; round <= ROUNDS; round++) {
-    console.log(`\n--- Round ${round}/${ROUNDS} ${round === 1 ? "(warmup DO — discarded from stats)" : "(measured)"} ---`);
+    console.log(`\n--- Round ${round}/${ROUNDS} ${round === 1 ? "(warmup DO — discarded from stats)" : "(measured, paired probes)"} ---`);
     for (const region of REGIONS) {
-      for (const site of SITES) {
-        const accountId = `gp-${region}-${site}-${stamp}`;
-        const query = `accountId=${encodeURIComponent(accountId)}&amount=100000&deviceId=gp-dev-1&site=${site}`;
-        try {
-          const m = await runMeasurement({ hostname, path: "/tx/probe", query, country: region, limit: PROBE_LIMIT });
-          const probes = m.results ?? [];
-          let okCount = 0;
-          for (const p of probes) {
-            const r = p.result;
-            if (r?.status !== "finished" || r.statusCode !== 200) continue;
-            okCount++;
-            totalProbes++;
-            if (round === 1) continue; // bỏ vòng đầu khởi tạo DO
-            const bucket = collected[region][site];
-            if (Number.isFinite(r.timings?.total)) bucket.total.push(r.timings.total);
-            if (Number.isFinite(r.timings?.firstByte)) bucket.firstByte.push(r.timings.firstByte);
-            bucket.rawProbes++;
-            try {
-              const body = JSON.parse(r.rawBody ?? "{}");
-              if (body.colo) bucket.colos.add(body.colo);
-            } catch {}
+      const edgeAcc = `gp-${region}-edge-${stamp}`;
+      const centAcc = `gp-${region}-central-${stamp}`;
+      try {
+        // 1. Đo edge trước
+        const mEdge = await runMeasurement({
+          hostname,
+          path: "/tx/probe",
+          query: `accountId=${encodeURIComponent(edgeAcc)}&amount=100000&deviceId=gp-dev-1&site=edge`,
+          locations: [{ country: region, limit: PROBE_LIMIT }],
+        });
+        totalProbesSent += (mEdge.results ?? []).length;
+
+        // 2. Đo central trên ĐÚNG CÙNG PROBE bằng locations = mEdge.id
+        const mCent = await runMeasurement({
+          hostname,
+          path: "/tx/probe",
+          query: `accountId=${encodeURIComponent(centAcc)}&amount=100000&deviceId=gp-dev-1&site=central`,
+          locations: mEdge.id,
+        });
+        totalProbesSent += (mCent.results ?? []).length;
+
+        const pairs = pairResults(mEdge.results ?? [], mCent.results ?? []);
+        let kept = 0;
+        let deg = 0;
+        for (const { e, c } of pairs) {
+          if (round === 1) continue;
+          if (e.decision === "degraded" || c.decision === "degraded") {
+            collected[region].degradedExcluded++;
+            deg++;
+            continue;
           }
-          console.log(`  ${region} ${site.padEnd(7)} round ${round}: ${okCount}/${probes.length} ok`);
-        } catch (err) {
-          console.warn(`  [warn] ${region} ${site} round ${round}: ${err.message}`);
+          const b = collected[region];
+          b.validPairs++;
+          kept++;
+          if (e.colo) b.colos.add(e.colo);
+          if (e.doMs !== null && c.doMs !== null) {
+            b.edgeDo.push(e.doMs);
+            b.centralDo.push(c.doMs);
+            b.diffDo.push(c.doMs - e.doMs);
+          }
+          if (e.firstByte !== null && c.firstByte !== null) {
+            b.edgeFb.push(e.firstByte);
+            b.centralFb.push(c.firstByte);
+            b.diffFb.push(c.firstByte - e.firstByte);
+          }
+          if (e.total !== null && c.total !== null) {
+            b.edgeTotal.push(e.total);
+            b.centralTotal.push(c.total);
+            b.diffTotal.push(c.total - e.total);
+          }
         }
-        // Nghỉ nhẹ giữa các yêu cầu để tôn trọng hạn mức Globalping API
-        await sleep(600);
+        console.log(`  ${region} round ${round}: pairs=${pairs.length}${round > 1 ? ` (kept=${kept}, degraded=${deg})` : " (warmup)"}`);
+      } catch (err) {
+        console.warn(`  [warn] ${region} round ${round}: ${err.message}`);
       }
+      await sleep(500);
     }
   }
 
   const regionsSummary = REGIONS.map((region) => {
-    const e = collected[region].edge;
-    const c = collected[region].central;
-    const edgeTotal = summarizeDist(e.total);
-    const edgeFb = summarizeDist(e.firstByte);
-    const centTotal = summarizeDist(c.total);
-    const centFb = summarizeDist(c.firstByte);
-    const diffP50 = edgeTotal.median != null && centTotal.median != null
-      ? Math.round((centTotal.median - edgeTotal.median) * 10) / 10
-      : null;
+    const b = collected[region];
+    const diffDo = summarizeDist(b.diffDo);
+    const diffFb = summarizeDist(b.diffFb);
+    const diffTotal = summarizeDist(b.diffTotal);
     return {
       region,
-      edge: { n: e.rawProbes, colos: [...e.colos], total: edgeTotal, firstByte: edgeFb },
-      central: { n: c.rawProbes, colos: [...c.colos], total: centTotal, firstByte: centFb },
-      centralMinusEdgeP50Ms: diffP50,
+      pairs: b.validPairs,
+      degradedExcluded: b.degradedExcluded,
+      colos: [...b.colos],
+      edge: {
+        doMs: summarizeDist(b.edgeDo),
+        firstByte: summarizeDist(b.edgeFb),
+        total: summarizeDist(b.edgeTotal),
+      },
+      central: {
+        doMs: summarizeDist(b.centralDo),
+        firstByte: summarizeDist(b.centralFb),
+        total: summarizeDist(b.centralTotal),
+      },
+      pairedDiff: {
+        doMs: diffDo,
+        firstByte: diffFb,
+        total: diffTotal,
+      },
+      // Giữ khóa tương thích ngắn cho stage/landing
+      centralMinusEdgeDoP50Ms: diffDo.median,
+      centralMinusEdgeP50Ms: diffFb.median,
     };
   });
 
   const payload = {
     generatedAt: new Date().toISOString(),
     target: values.target,
+    paired: true,
     rounds: ROUNDS,
     discardedWarmupRound: 1,
     probesPerRound: PROBE_LIMIT,
-    totalMeasurements: totalProbes,
+    totalMeasurements: totalProbesSent,
     regions: regionsSummary,
   };
 
@@ -167,18 +274,33 @@ async function main() {
   writeFileSync(join(chartsDir, "edge_vs_central-dark.svg"), renderEdgeVsCentralChart(payload, "dark"));
 
   const fmt = (x) => (x == null ? "—" : `${Math.round(x)} ms`);
+  const fmtSigned = (x) => (x == null ? "—" : `${x >= 0 ? "+" : ""}${Math.round(x)} ms`);
+  const fmtCi = (ci) => (!ci || ci[0] == null || ci[1] == null ? "—" : `[${Math.round(ci[0])}, ${Math.round(ci[1])}]`);
+
   const md = [
-    "# So sánh độ trễ đa vùng: Edge DO vs Central (Globalping)",
+    "# So sánh độ trễ đa vùng ghép cặp: Edge DO vs Central APAC (Globalping)",
     "",
     `- **Target:** \`${values.target}\` · **Ngày:** ${payload.generatedAt.slice(0, 10)}`,
-    `- **Thiết kế đo:** 6 vùng (VN, SG, JP, DE, US, BR) × 2 chế độ (\`edge\`, \`central\`) × 3 vòng × 5 probe (tổng ${totalProbes} mẫu thành công); **bỏ vòng 1** (khởi tạo Durable Object), tính thống kê trên vòng 2 và 3.`,
-    "- **Hạn chế phương pháp (cần nêu rõ trong báo cáo):** chế độ `central` sử dụng Durable Object ghim vùng `apac` (`CENTRAL_LOCATION=apac`), trong khi kết nối TCP/TLS và Worker entry vẫn đi vào PoP Cloudflare gần probe nhất. Do đó chênh lệch đo được phản ánh chi phí định tuyến RPC từ PoP biên tới DO tập trung tại APAC, nhỏ hơn so với một máy chủ tập trung thuần không qua mạng Anycast của Cloudflare.",
+    `- **Thiết kế đo ghép cặp:** 6 vùng (VN, SG, JP, DE, US, BR) × ${ROUNDS} vòng × 2 site × ${PROBE_LIMIT} probe (tổng ${totalProbesSent} lượt probe ≤ 200). Ở mỗi vòng, đo \`edge\` trước rồi đo \`central\` trên **đúng cùng tập probe** qua \`locations: <edgeMeasurementId>\`; bỏ vòng 1 (khởi tạo DO) và loại các cặp có \`decision = degraded\`.`,
+    "- **Chỉ số chính (RQ3):** chênh lệch ghép cặp theo từng probe `Δ = central − edge` của header `Server-Timing: do` (thời gian RPC thuần Worker → Durable Object, loại bỏ hoàn toàn nhiễu mạng từ probe tới PoP) và `firstByte` (TTFB).",
+    "- **Hạn chế phương pháp:** chế độ `central` ghim Durable Object tại vùng `apac` (`CENTRAL_LOCATION=apac`), trong khi kết nối TCP/TLS và Worker vẫn vào PoP Cloudflare gần probe nhất. Do đó chênh lệch đo được là cận dưới của lợi ích edge so với một máy chủ tập trung thuần không dùng Anycast.",
     "",
-    "| Vùng | Edge n | Edge total p50 | Edge total p95 | Edge TTFB p50 | Central n | Central total p50 | Central total p95 | Central TTFB p50 | Chênh lệch p50 (central − edge) |",
-    "|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|",
+    "## 1. Thời gian Worker → Durable Object (`Server-Timing: do`) — chỉ số chính RQ3",
+    "",
+    "| Vùng | Cặp hợp lệ | Bỏ (`degraded`) | Edge DO p50 | Central DO p50 | Δ ghép cặp p50 (central − edge) | CI 95% của Δ (ms) | PoP quan sát |",
+    "|---|---:|---:|---:|---:|---:|---:|---|",
     ...regionsSummary.map(
       (r) =>
-        `| ${r.region} | ${r.edge.n} | ${fmt(r.edge.total.median)} | ${fmt(r.edge.total.p95)} | ${fmt(r.edge.firstByte.median)} | ${r.central.n} | ${fmt(r.central.total.median)} | ${fmt(r.central.total.p95)} | ${fmt(r.central.firstByte.median)} | ${r.centralMinusEdgeP50Ms == null ? "—" : `${r.centralMinusEdgeP50Ms >= 0 ? "+" : ""}${r.centralMinusEdgeP50Ms} ms`} |`,
+        `| ${r.region} | ${r.pairs} | ${r.degradedExcluded} | ${fmt(r.edge.doMs.median)} | ${fmt(r.central.doMs.median)} | **${fmtSigned(r.pairedDiff.doMs.median)}** | ${fmtCi(r.pairedDiff.doMs.medianCi)} | ${r.colos.join(", ") || "—"} |`,
+    ),
+    "",
+    "## 2. Độ trễ đầu-cuối TTFB (`firstByte`, ghép cặp cùng probe)",
+    "",
+    "| Vùng | Cặp | Edge TTFB p50 | Edge TTFB p95 | Central TTFB p50 | Central TTFB p95 | Δ TTFB ghép cặp p50 (CI 95%) |",
+    "|---|---:|---:|---:|---:|---:|---:|",
+    ...regionsSummary.map(
+      (r) =>
+        `| ${r.region} | ${r.pairs} | ${fmt(r.edge.firstByte.median)} | ${fmt(r.edge.firstByte.p95)} | ${fmt(r.central.firstByte.median)} | ${fmt(r.central.firstByte.p95)} | ${fmtSigned(r.pairedDiff.firstByte.median)} ${fmtCi(r.pairedDiff.firstByte.medianCi)} |`,
     ),
     "",
     "Biểu đồ: `charts/edge_vs_central.svg` (nền sáng) · `charts/edge_vs_central-dark.svg` (nền tối).",
