@@ -5,74 +5,253 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Ví Demo · chuyển tiền</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700&family=JetBrains+Mono:wght@400;600&family=Space+Grotesk:wght@600;700&display=swap" rel="stylesheet">
 <style>
-  :root { --bg: #f3f6fb; --card: #fff; --ink: #0a1322; --muted: #64748b; --line: #e2e8f1; --brand: #0e7490;
-          --allow: #059669; --flag: #d97706; --block: #e11d48; --mono: 'JetBrains Mono', ui-monospace, monospace; }
+  :root {
+    --font: 'Be Vietnam Pro', system-ui, -apple-system, sans-serif;
+    --display: 'Space Grotesk', 'Be Vietnam Pro', sans-serif;
+    --mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, monospace;
+    --bg: #f1f5f9;
+    --card: #ffffff;
+    --surface-2: #f8fafc;
+    --ink: #0f172a;
+    --muted: #475569;
+    --line: #cbd5e1;
+    --brand: #0e7490;
+    --brand-hover: #0c5f76;
+    --edge: #0891b2;
+    --allow: #047857;
+    --flag: #b45309;
+    --block: #be123c;
+    --r-sm: 8px;
+    --r-lg: 14px;
+    --shadow: 0 4px 16px rgba(15, 23, 42, 0.08);
+  }
   * { box-sizing: border-box; }
-  body { margin: 0; background: var(--bg); color: var(--ink); font: 15px/1.45 'Be Vietnam Pro', system-ui, sans-serif; }
+  body {
+    margin: 0;
+    background: var(--bg);
+    color: var(--ink);
+    font: 400 15px/1.45 var(--font);
+    -webkit-font-smoothing: antialiased;
+  }
+  .num, .bal b, .amount, .meta b, .h .ms { font-variant-numeric: tabular-nums; }
+  .ic { width: 16px; height: 16px; flex: none; }
   .app { max-width: 420px; margin: 0 auto; min-height: 100vh; display: flex; flex-direction: column; }
-  .top { background: linear-gradient(135deg, #0e7490, #0891b2 60%, #22d3ee); color: #fff; padding: 22px 20px 26px; border-radius: 0 0 22px 22px; }
-  .hello { font-size: 14px; opacity: .85; }
-  .name { font-size: 21px; font-weight: 700; }
-  .bal { margin-top: 12px; font-size: 13px; opacity: .85; }
-  .bal b { display: block; font-size: 26px; opacity: 1; letter-spacing: .3px; }
-  .device { margin-top: 10px; display: inline-flex; gap: 6px; align-items: center; font: 500 12px var(--mono); background: rgba(255,255,255,.16); padding: 4px 10px; border-radius: 999px; }
-  .body { padding: 18px 18px 24px; display: flex; flex-direction: column; gap: 14px; }
-  .card { background: var(--card); border-radius: 16px; padding: 16px; box-shadow: 0 2px 10px rgba(15,23,42,.06); }
-  label { font-size: 12px; color: var(--muted); display: block; margin-bottom: 6px; }
-  .to { display: flex; gap: 8px; }
-  .to button { flex: 1; padding: 9px 4px; border: 1.5px solid var(--line); border-radius: 10px; background: #fff; font: 500 13px inherit; cursor: pointer; }
-  .to button.on { border-color: var(--brand); color: var(--brand); background: #ecfeff; }
-  .amount { font: 700 28px 'Be Vietnam Pro'; border: 0; width: 100%; outline: none; color: var(--ink); padding: 4px 0; background: transparent; }
-  .quick { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 8px; }
-  .quick button { border: 0; background: #eef2f8; padding: 6px 10px; border-radius: 8px; font: 500 13px inherit; cursor: pointer; }
-  .send { width: 100%; padding: 14px; border: 0; border-radius: 12px; background: var(--brand); color: #fff; font: 700 16px inherit; cursor: pointer; }
-  .send:active { transform: scale(.99); }
-  .send:disabled { opacity: .6; }
-  .ghost { width: 100%; padding: 10px; border: 1.5px dashed #cbd5e1; border-radius: 12px; background: transparent; font: 500 13px inherit; color: var(--muted); cursor: pointer; }
-  .result { display: none; border-left: 5px solid var(--c); }
-  .result.show { display: block; animation: pop .35s ease-out; }
-  @keyframes pop { from { transform: translateY(6px); opacity: 0; } }
-  .result .title { font-weight: 700; font-size: 17px; color: var(--c); display: flex; align-items: center; gap: 8px; }
-  .result .sub { color: var(--muted); font-size: 13px; margin-top: 2px; }
-  .hits { margin: 10px 0 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 4px; }
-  .hits li { font-size: 13px; background: #f8fafc; padding: 6px 9px; border-radius: 8px; }
-  .meta { margin-top: 10px; font: 12px var(--mono); color: var(--muted); display: flex; gap: 14px; flex-wrap: wrap; }
+  .top {
+    background: linear-gradient(135deg, #0b4f6c, #0e7490 65%, #0891b2);
+    color: #ffffff;
+    padding: 24px 20px;
+    border-radius: 0 0 14px 14px;
+    box-shadow: var(--shadow);
+  }
+  .hello { font-size: 13px; color: #e2f6fb; }
+  .name { font: 700 22px/1.2 var(--display); margin-top: 4px; }
+  .bal { margin-top: 12px; font-size: 13px; color: #e2f6fb; }
+  .bal b { display: block; font: 700 26px/1.2 var(--display); color: #ffffff; margin-top: 4px; }
+  .device {
+    margin-top: 12px;
+    display: inline-flex;
+    gap: 8px;
+    align-items: center;
+    font: 500 12px var(--mono);
+    background: rgba(6, 10, 19, 0.28);
+    color: #ffffff;
+    padding: 6px 12px;
+    border-radius: var(--r-sm);
+  }
+  main.body { padding: 16px; display: flex; flex-direction: column; gap: 16px; }
+  .card {
+    background: var(--card);
+    border: 1px solid #e2e8f0;
+    border-radius: var(--r-lg);
+    padding: 16px;
+    box-shadow: var(--shadow);
+  }
+  label, .field-label {
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--muted);
+    display: block;
+    margin-bottom: 8px;
+  }
+  .to { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
+  .to button {
+    min-height: 44px;
+    padding: 8px 4px;
+    border: 1.5px solid var(--line);
+    border-radius: var(--r-sm);
+    background: #ffffff;
+    color: var(--ink);
+    font: 500 13px var(--font);
+    cursor: pointer;
+    transition: border-color 160ms ease, background 160ms ease, color 160ms ease;
+  }
+  .to button:hover { border-color: var(--brand); }
+  .to button.on { border-color: var(--brand); color: var(--brand); background: #ecfeff; font-weight: 600; }
+  .amount {
+    font: 700 28px/1.2 var(--display);
+    border: 1.5px solid var(--line);
+    border-radius: var(--r-sm);
+    width: 100%;
+    color: var(--ink);
+    padding: 8px 12px;
+    background: var(--surface-2);
+  }
+  .amount:focus { outline: none; border-color: var(--brand); background: #ffffff; }
+  .quick { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 12px; }
+  .quick button {
+    min-height: 44px;
+    border: 1px solid #cbd5e1;
+    background: var(--surface-2);
+    color: var(--ink);
+    padding: 8px 12px;
+    border-radius: var(--r-sm);
+    font: 500 13px var(--font);
+    cursor: pointer;
+    transition: background 160ms ease, border-color 160ms ease;
+  }
+  .quick button:hover { background: #e2e8f0; border-color: var(--brand); }
+  .send {
+    width: 100%;
+    min-height: 48px;
+    padding: 12px 16px;
+    border: 0;
+    border-radius: var(--r-sm);
+    background: var(--brand);
+    color: #ffffff;
+    font: 700 16px var(--font);
+    cursor: pointer;
+    transition: background 160ms ease, transform 120ms ease;
+  }
+  .send:hover:not(:disabled) { background: var(--brand-hover); }
+  .send:active:not(:disabled) { transform: scale(0.99); }
+  .send:disabled { opacity: 0.65; cursor: wait; }
+  .ghost {
+    width: 100%;
+    min-height: 44px;
+    padding: 10px 12px;
+    border: 1.5px dashed var(--line);
+    border-radius: var(--r-sm);
+    background: #ffffff;
+    font: 500 13px var(--font);
+    color: var(--muted);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    cursor: pointer;
+    transition: border-color 160ms ease, color 160ms ease;
+  }
+  .ghost:hover { border-color: var(--brand); color: var(--brand); }
+  button:focus-visible, input:focus-visible { outline: 2px solid var(--brand); outline-offset: 2px; }
+
+  .result { display: none; border-left: 5px solid var(--c); min-height: 88px; }
+  .result.show { display: block; animation: pop 220ms ease-out; }
+  @keyframes pop { from { transform: translateY(4px); opacity: 0; } to { transform: translateY(0); opacity: 1; } }
+  .result-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+  .result .title { font-weight: 700; font-size: 16px; color: var(--c); display: flex; align-items: center; gap: 8px; }
+  .pill {
+    font: 700 11px var(--mono);
+    letter-spacing: 0.8px;
+    padding: 4px 8px;
+    border-radius: var(--r-sm);
+    color: #ffffff;
+    background: var(--c);
+  }
+  .result .sub { color: var(--muted); font-size: 13px; margin-top: 4px; }
+  .hits { margin: 12px 0 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 6px; }
+  .hits li { font-size: 13px; background: var(--surface-2); border: 1px solid #e2e8f0; padding: 8px 10px; border-radius: var(--r-sm); color: var(--ink); }
+  .meta { margin-top: 12px; font: 12px var(--mono); color: var(--muted); display: flex; gap: 12px; flex-wrap: wrap; }
   .meta b { color: var(--ink); }
-  .hist { display: flex; flex-direction: column; gap: 2px; }
-  .h { display: grid; grid-template-columns: 22px 1fr auto; gap: 8px; align-items: center; font-size: 13px; padding: 5px 0; border-bottom: 1px solid var(--line); }
+  .retry-inline {
+    margin-top: 12px;
+    min-height: 44px;
+    padding: 8px 16px;
+    border: 1px solid var(--block);
+    border-radius: var(--r-sm);
+    background: #fff1f2;
+    color: var(--block);
+    font: 600 13px var(--font);
+    cursor: pointer;
+  }
+
+  .hist { display: flex; flex-direction: column; gap: 4px; min-height: 44px; }
+  .h {
+    display: grid;
+    grid-template-columns: 56px 1fr auto;
+    gap: 8px;
+    align-items: center;
+    font-size: 13px;
+    padding: 8px 0;
+    border-bottom: 1px solid #e2e8f0;
+  }
   .h:last-child { border: 0; }
-  .dot { width: 10px; height: 10px; border-radius: 50%; background: var(--c); justify-self: center; }
+  .h-tag {
+    font: 700 11px var(--mono);
+    text-align: center;
+    padding: 2px 6px;
+    border-radius: 6px;
+    color: #ffffff;
+    background: var(--c);
+  }
   .h .ms { font: 12px var(--mono); color: var(--muted); }
+  .empty { color: var(--muted); font-size: 13px; padding: 8px 0; }
+
+  @media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after { animation: none !important; transition: none !important; }
+  }
 </style>
 </head>
 <body>
 <div class="app">
-  <div class="top">
+  <header class="top">
     <div class="hello">Xin chào</div>
     <div class="name" id="name">An</div>
     <div class="bal">Số dư khả dụng<b>48.250.000 ₫</b></div>
-    <div class="device">📱 <span id="dev"></span></div>
-  </div>
-  <div class="body">
-    <div class="card">
-      <label>Chuyển đến</label>
-      <div class="to" id="to">
-        <button data-to="me" class="on">Mẹ</button><button data-to="shop">Cửa hàng</button><button data-to="lan">Lan</button><button data-to="stranger">Người lạ</button>
-      </div>
-      <div style="height:14px"></div>
-      <label>Số tiền (₫)</label>
-      <input class="amount" id="amount" value="200.000" inputmode="numeric">
-      <div class="quick" id="quick">
-        <button data-a="50000">50k</button><button data-a="200000">200k</button><button data-a="500000">500k</button><button data-a="5000000">5 triệu</button><button data-a="20000000">20 triệu</button>
-      </div>
+    <div class="device">
+      <svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="2" width="14" height="20" rx="2" ry="2"/><line x1="12" y1="18" x2="12.01" y2="18"/></svg>
+      <span id="dev"></span>
     </div>
-    <button class="send" id="send">Chuyển tiền</button>
-    <div class="card result" id="result"></div>
-    <button class="ghost" id="newdev">📲 Đăng nhập trên điện thoại khác</button>
-    <div class="card"><label>Giao dịch vừa thực hiện</label><div class="hist" id="hist"><div class="sub" style="color:var(--muted);font-size:13px">Chưa có</div></div></div>
-  </div>
+  </header>
+
+  <main class="body">
+    <section class="card" aria-label="Biểu mẫu chuyển tiền">
+      <span class="field-label" id="to-label">Chuyển đến</span>
+      <div class="to" id="to" role="group" aria-labelledby="to-label">
+        <button type="button" data-to="me" class="on" aria-pressed="true">Mẹ</button>
+        <button type="button" data-to="shop" aria-pressed="false">Cửa hàng</button>
+        <button type="button" data-to="lan" aria-pressed="false">Lan</button>
+        <button type="button" data-to="stranger" aria-pressed="false">Người lạ</button>
+      </div>
+      <div style="height:16px"></div>
+      <label for="amount">Số tiền (₫)</label>
+      <input class="amount" id="amount" value="200.000" inputmode="numeric" autocomplete="off">
+      <div class="quick" id="quick" aria-label="Chọn nhanh số tiền">
+        <button type="button" data-a="50000">50k</button>
+        <button type="button" data-a="200000">200k</button>
+        <button type="button" data-a="500000">500k</button>
+        <button type="button" data-a="5000000">5 triệu</button>
+        <button type="button" data-a="20000000">20 triệu</button>
+      </div>
+    </section>
+
+    <button type="button" class="send" id="send">Chuyển tiền</button>
+
+    <section class="card result" id="result" aria-live="polite" aria-atomic="true"></section>
+
+    <button type="button" class="ghost" id="newdev">
+      <svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="2" width="14" height="20" rx="2" ry="2"/><path d="M12 18h.01"/><path d="M19 7l3 3-3 3"/></svg>
+      Đăng nhập trên điện thoại khác
+    </button>
+
+    <section class="card" aria-label="Lịch sử giao dịch gần đây">
+      <span class="field-label">Giao dịch vừa thực hiện</span>
+      <div class="hist" id="hist" aria-live="polite">
+        <div class="empty sub">Chưa có giao dịch nào trong phiên này.</div>
+      </div>
+    </section>
+  </main>
 </div>
 <script>
 const qs = new URLSearchParams(location.search);
@@ -85,12 +264,35 @@ localStorage.setItem(devKey, device);
 let to = "me", n = 0;
 const $ = (id) => document.getElementById(id);
 const parseAmt = () => Number($("amount").value.replace(/\D/g, ""));
-const fmt = (n) => Number(n).toLocaleString("vi-VN");
+const fmt = (v) => Number(v).toLocaleString("vi-VN");
+const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
 $("dev").textContent = device;
-$("to").onclick = (e) => { const b = e.target.closest("button"); if (!b) return; to = b.dataset.to; [...$("to").children].forEach((x) => x.classList.toggle("on", x === b)); };
+
+const TO_LABEL = { me: "Mẹ", shop: "Cửa hàng", lan: "Lan", stranger: "Người lạ" };
+const ICONS = {
+  allow: '<svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg>',
+  flag: '<svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>',
+  block: '<svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><line x1="4.93" y1="4.93" x2="19.07" y2="19.07"/></svg>',
+  neutral: '<svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><line x1="12" y1="16" x2="12" y2="12"/><line x1="12" y1="8" x2="12.01" y2="8"/></svg>',
+};
+
+$("to").onclick = (e) => {
+  const b = e.target.closest("button");
+  if (!b) return;
+  to = b.dataset.to;
+  [...$("to").children].forEach((x) => {
+    const active = x === b;
+    x.classList.toggle("on", active);
+    x.setAttribute("aria-pressed", String(active));
+  });
+};
 $("quick").onclick = (e) => { const b = e.target.closest("button"); if (b) $("amount").value = fmt(b.dataset.a); };
 $("amount").oninput = () => { const v = parseAmt(); $("amount").value = v ? fmt(v) : ""; };
-$("newdev").onclick = () => { device = "dev-" + acc + "-" + Math.random().toString(36).slice(2, 6); localStorage.setItem(devKey, device); $("dev").textContent = device; };
+$("newdev").onclick = () => {
+  device = "dev-" + acc + "-" + Math.random().toString(36).slice(2, 6);
+  localStorage.setItem(devKey, device);
+  $("dev").textContent = device;
+};
 
 const RULE = {
   velocity: (d) => `Giao dịch dồn dập: ${d.count} lần trong ${d.windowMs / 1000} giây`,
@@ -99,37 +301,56 @@ const RULE = {
   ml_score: (d) => `Mô hình bất thường: điểm ${d.score} ≥ ngưỡng ${d.threshold}`,
 };
 const LOOK = {
-  allow: ["var(--allow)", "✅ Chuyển thành công", "Không có dấu hiệu bất thường"],
-  flag: ["var(--flag)", "⚠️ Cần xác minh thêm", "Giao dịch được giữ lại, yêu cầu nhập OTP"],
-  block: ["var(--block)", "⛔ Giao dịch bị chặn", "Nhiều dấu hiệu gian lận cùng lúc"],
-  degraded: ["var(--muted)", "Chuyển thành công", "Không kiểm tra được (fail-open)"],
-  skipped: ["var(--muted)", "Chuyển thành công", "Tắt kiểm tra inline"],
+  allow: ["var(--allow)", ICONS.allow, "Chuyển thành công", "Không có dấu hiệu bất thường"],
+  flag: ["var(--flag)", ICONS.flag, "Cần xác minh thêm", "Giao dịch được giữ lại, yêu cầu nhập OTP"],
+  block: ["var(--block)", ICONS.block, "Giao dịch bị chặn", "Nhiều dấu hiệu gian lận cùng lúc"],
+  degraded: ["var(--muted)", ICONS.neutral, "Chuyển thành công", "Không kiểm tra được tại edge (fail-open)"],
+  skipped: ["var(--muted)", ICONS.neutral, "Chuyển thành công", "Tắt kiểm tra inline"],
 };
 
 async function send() {
   const amount = parseAmt();
   if (!amount) return;
-  $("send").disabled = true;
+  const btn = $("send");
+  btn.disabled = true;
+  btn.textContent = "Đang kiểm tra tại edge…";
+  btn.setAttribute("aria-busy", "true");
+
   const body = { txId: `${runId}:${acc}:${Date.now()}-${++n}`, runId, accountId: acc, toAccount: acc + "-" + to, amount, deviceId: device, sentAt: Date.now() };
   const t0 = performance.now();
   let r;
-  try { r = await (await fetch("/tx", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) })).json(); }
-  catch (e) { r = { ok: false, error: String(e) }; }
+  try {
+    const res = await fetch("/tx", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
+    r = await res.json();
+  } catch (e) {
+    r = { ok: false, error: "Không kết nối được tới máy chủ (" + String(e?.message ?? e) + ")" };
+  }
   const ms = Math.round(performance.now() - t0);
-  $("send").disabled = false;
+  btn.disabled = false;
+  btn.textContent = "Chuyển tiền";
+  btn.setAttribute("aria-busy", "false");
+
   const el = $("result");
-  if (!r.ok) { el.style.setProperty("--c", "var(--block)"); el.innerHTML = `<div class="title">Lỗi</div><div class="sub">${r.error}</div>`; }
-  else {
-    const [c, title, sub] = LOOK[r.decision] || LOOK.allow;
+  if (!r.ok) {
+    el.style.setProperty("--c", "var(--block)");
+    el.innerHTML = `<div class="result-head"><div class="title">${ICONS.block} Giao dịch thất bại</div><span class="pill">ERROR</span></div>
+      <div class="sub">${esc(r.error)}</div>
+      <button type="button" class="retry-inline" id="retry-tx">Thử gửi lại</button>`;
+    const retryBtn = document.getElementById("retry-tx");
+    if (retryBtn) retryBtn.onclick = () => send();
+  } else {
+    const [c, icon, title, sub] = LOOK[r.decision] || LOOK.allow;
     el.style.setProperty("--c", c);
-    el.innerHTML = `<div class="title">${title}</div><div class="sub">${fmt(amount)} ₫ · ${sub}</div>
-      ${r.hits.length ? `<ul class="hits">${r.hits.map((h) => `<li>${(RULE[h.rule] || (() => h.rule))(h.detail)}</li>`).join("")}</ul>` : ""}
-      <div class="meta"><span>quyết định <b>${r.decision}</b></span><span>phản hồi <b>${ms} ms</b></span><span>xử lý tại <b>${r.colo || "local"}</b></span>${r.score != null ? `<span>điểm ML <b>${r.score}</b></span>` : ""}</div>`;
+    el.innerHTML = `<div class="result-head"><div class="title">${icon} ${title}</div><span class="pill">${String(r.decision).toUpperCase()}</span></div>
+      <div class="sub">${fmt(amount)} ₫ → ${TO_LABEL[to] || to} · ${sub}</div>
+      ${r.hits.length ? `<ul class="hits">${r.hits.map((h) => `<li>${esc((RULE[h.rule] || (() => h.rule))(h.detail))}</li>`).join("")}</ul>` : ""}
+      <div class="meta"><span>phản hồi <b>${ms} ms</b></span><span>xử lý tại <b>${esc(r.colo || "local")}</b></span>${r.score != null ? `<span>điểm ML <b>${r.score}</b></span>` : ""}</div>`;
   }
   el.classList.remove("show"); void el.offsetWidth; el.classList.add("show");
-  const first = $("hist").querySelector(".sub"); if (first) first.remove();
+  const empty = $("hist").querySelector(".empty"); if (empty) empty.remove();
   const c = r.ok ? (LOOK[r.decision] || LOOK.allow)[0] : "var(--block)";
-  $("hist").insertAdjacentHTML("afterbegin", `<div class="h" style="--c:${c}"><span class="dot"></span><span>${fmt(amount)} ₫ → ${to}</span><span class="ms">${r.decision || "lỗi"} · ${ms} ms</span></div>`);
+  const tag = r.ok ? String(r.decision).toUpperCase() : "LỖI";
+  $("hist").insertAdjacentHTML("afterbegin", `<div class="h" style="--c:${c}"><span class="h-tag">${tag}</span><span>${fmt(amount)} ₫ → ${TO_LABEL[to] || to}</span><span class="ms">${ms} ms</span></div>`);
   while ($("hist").children.length > 6) $("hist").lastChild.remove();
 }
 $("send").onclick = send;
