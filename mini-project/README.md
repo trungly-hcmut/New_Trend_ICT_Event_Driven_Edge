@@ -12,6 +12,7 @@ Bản deploy hiện tại:
 - **Dashboard vận hành (NovaPay Radar):** https://tx-alert.buiminhhien001.workers.dev/dashboard (thêm `?demo=1` để bật sẵn "Ẩn traffic nền")
 - **Ví điện tử mô phỏng (NovaPay):** https://tx-alert.buiminhhien001.workers.dev/login (truy cập `/` khi chưa đăng nhập sẽ tự chuyển tới `/login`)
 - **Landing page:** [index.html](index.html)
+- **Slide thuyết trình (VI/EN, tải PowerPoint/PDF):** [slides/index.html](slides/index.html) — trên GitHub Pages: `…/mini-project/slides/`
 
 ## Câu hỏi nghiên cứu
 
@@ -113,6 +114,18 @@ node video/record.js --target https://tx-alert.buiminhhien001.workers.dev --key 
 # Đầu ra tại video/out/: demo.mp4 (không tiếng, 1080p), demo_voiced_*.mp4 (48 kHz AAC 128k, 1 model/giọng nam duy nhất), transcript.md, demo.srt, chapters.json, poster.jpg
 ```
 
+### 6. Slide thuyết trình
+
+Deck HTML ở [slides/](slides/) dùng cùng engine với slide seminar (phím `←` `→`, `N` ghi chú, `L` VI/EN, `T` sáng/tối, `M` mục lục; nút tải PowerPoint và PDF theo ngôn ngữ đang chọn). Số liệu trên slide lấy từ `results/`. Sửa slide xong thì xuất lại PowerPoint + PDF (cần Google Chrome):
+
+```bash
+cd tools/export-pptx      # ở gốc repo
+npm install
+npm run export:mini       # → mini-project/slides/assets/pptx/*.pptx và assets/pdf/*.pdf (VI + EN)
+```
+
+Khi có `site/video/demo.mp4`, slide Video demo tự phát và lần xuất PowerPoint sau sẽ nhúng video. Thêm `?check` vào URL slide để kiểm tra slide nào bị tràn nội dung.
+
 ## Cấu trúc thư mục
 
 ```text
@@ -121,6 +134,7 @@ mini-project/
 ├── CONTRACTS.md               đặc tả API, schema D1, luật, mô hình và công thức đo
 ├── PLAN.md                    kế hoạch gốc (đã cập nhật phân vai ngày 6/12)
 ├── index.html                 landing page hiển thị kiến trúc, số liệu và video demo
+├── slides/                    slide thuyết trình HTML song ngữ + bản PowerPoint/PDF (assets/pptx, assets/pdf)
 ├── worker/                    Cloudflare Worker 3 tầng (edge, stream, batch) + test
 │   ├── wrangler.toml          cấu hình binding D1, Queue, Durable Object, cron, vars
 │   ├── schema.sql             schema D1 (transactions, alerts, notify_state, batch_runs)

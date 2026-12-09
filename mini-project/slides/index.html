@@ -1,0 +1,1473 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Cảnh báo giao dịch đáng ngờ tại Edge · NovaPay Radar</title>
+<meta name="description" content="Mini project Những xu hướng mới trong CNTT — Cảnh báo giao dịch đáng ngờ tại Edge: cùng một bộ luật và mô hình chạy trên ba tầng Edge, Stream, Batch trên Cloudflare. Slide song ngữ VI/EN.">
+<meta name="theme-color" content="#060a13">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%23060a13'/%3E%3Ccircle cx='16' cy='16' r='10' fill='none' stroke='%2322d3ee' stroke-width='1.6' stroke-dasharray='2 3'/%3E%3Ccircle cx='16' cy='16' r='5' fill='none' stroke='%2322d3ee' stroke-width='1.6'/%3E%3Cpath d='M16 16 L16 5' stroke='%2322d3ee' stroke-width='2.2' stroke-linecap='round'/%3E%3Ccircle cx='22' cy='11' r='2.4' fill='%23fb7185'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:ital,wght@0,400;0,500;0,600;0,700;1,400&family=JetBrains+Mono:wght@500;600;700&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="assets/css/deck.css">
+<script>
+  // apply saved language / theme / view before first paint
+  (function () {
+    try {
+      var p = new URLSearchParams(location.search), d = document.documentElement;
+      var l = p.get('lang') || localStorage.getItem('novapay:lang');
+      if (l === 'vi' || l === 'en') d.lang = l;
+      var t = p.get('theme') || localStorage.getItem('novapay:theme');
+      if (t === 'dark' || t === 'light') d.dataset.theme = t;
+      var m = localStorage.getItem('novapay:mode');
+      if (m === 'doc' || (!m && matchMedia('screen and (max-width: 860px)').matches)) d.classList.add('doc-mode');
+      if (p.has('static')) d.classList.add('static');
+      if (p.has('export')) d.classList.add('static', 'export');
+    } catch (e) {}
+  })();
+</script>
+</head>
+<body>
+
+<!-- shared arrowheads and fills for inline diagrams -->
+<svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false">
+  <defs>
+    <marker id="ah" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse"><path d="M0,0L10,5L0,10z" style="fill:var(--line-2)"/></marker>
+    <marker id="ah-ink" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse"><path d="M0,0L10,5L0,10z" style="fill:var(--ink-2)"/></marker>
+    <marker id="ah-edge" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0,0L10,5L0,10z" style="fill:var(--edge)"/></marker>
+    <marker id="ah-stream" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0,0L10,5L0,10z" style="fill:var(--stream)"/></marker>
+    <marker id="ah-batch" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0,0L10,5L0,10z" style="fill:var(--batch)"/></marker>
+    <marker id="ah-bad" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0,0L10,5L0,10z" style="fill:var(--bad)"/></marker>
+    <marker id="ah-good" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0,0L10,5L0,10z" style="fill:var(--good)"/></marker>
+    <pattern id="hatch" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="6" height="6" style="fill:color-mix(in srgb, var(--muted) 18%, transparent)"/><line x1="0" y1="0" x2="0" y2="6" style="stroke:var(--muted)" stroke-width="2"/></pattern>
+    <pattern id="hatch-edge" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="6" height="6" style="fill:color-mix(in srgb, var(--edge) 22%, transparent)"/><line x1="0" y1="0" x2="0" y2="6" style="stroke:var(--edge)" stroke-width="2.4"/></pattern>
+    <linearGradient id="sweep-g" gradientUnits="userSpaceOnUse" x1="330" y1="110" x2="160" y2="250"><stop offset="0" style="stop-color:var(--accent);stop-opacity:.32"/><stop offset="1" style="stop-color:var(--accent);stop-opacity:0"/></linearGradient>
+  </defs>
+</svg>
+
+<div class="viewport" id="viewport">
+<main class="stage" id="stage">
+
+<!-- =====================================================
+     TITLE
+     ===================================================== -->
+<section class="slide slide-title" data-ch="0" id="home" data-toc-vi="Trang bìa" data-toc-en="Title">
+  <div class="title-art" aria-hidden="true">
+    <svg viewBox="0 0 620 720">
+      <!-- radar: radius = how late a tier detects the same transfer -->
+      <line x1="80" y1="360" x2="580" y2="360" class="axis-l"/>
+      <line x1="330" y1="110" x2="330" y2="610" class="axis-l"/>
+      <circle cx="330" cy="360" r="50" class="ring-solid"/>
+      <circle cx="330" cy="360" r="95" class="ring" style="stroke:var(--edge)"/>
+      <circle cx="330" cy="360" r="170" class="ring" style="stroke:var(--stream)"/>
+      <circle cx="330" cy="360" r="245" class="ring" style="stroke:var(--batch)"/>
+      <g class="sweep">
+        <path d="M330 360 L330 115 A245 245 0 0 0 172.5 172.3 Z" style="fill:url(#sweep-g)"/>
+        <line x1="330" y1="360" x2="330" y2="115" style="stroke:var(--accent)" stroke-width="2" stroke-linecap="round"/>
+      </g>
+      <!-- background traffic (allow) -->
+      <g style="fill:var(--muted)" opacity=".55">
+        <circle cx="372" cy="318" r="2.4"/><circle cx="296" cy="402" r="2.4"/><circle cx="401" cy="377" r="2.4"/><circle cx="262" cy="330" r="2.4"/>
+        <circle cx="345" cy="452" r="2.4"/><circle cx="430" cy="300" r="2.4"/><circle cx="214" cy="402" r="2.4"/><circle cx="472" cy="402" r="2.4"/>
+        <circle cx="300" cy="232" r="2.4"/><circle cx="388" cy="520" r="2.4"/><circle cx="252" cy="520" r="2.4"/><circle cx="520" cy="330" r="2.4"/>
+        <circle cx="150" cy="330" r="2.4"/><circle cx="560" cy="430" r="2.4"/><circle cx="330" cy="585" r="2.4"/><circle cx="420" cy="170" r="2.4"/>
+      </g>
+      <!-- the same four alerts seen by edge, stream and batch -->
+      <g>
+        <circle cx="391.1" cy="287.2" r="6" class="blip live" style="fill:var(--block);animation-delay:.67s"/>
+        <circle cx="439.3" cy="229.8" r="5" class="blip live" style="fill:var(--block);animation-delay:.67s;opacity:.8"/>
+        <circle cx="487.5" cy="172.3" r="4.5" class="blip live" style="fill:var(--block);animation-delay:.67s;opacity:.65"/>
+        <circle cx="402.8" cy="421.1" r="6" class="blip live" style="fill:var(--flag);animation-delay:2.17s"/>
+        <circle cx="460.2" cy="469.3" r="5" class="blip live" style="fill:var(--flag);animation-delay:2.17s;opacity:.8"/>
+        <circle cx="517.7" cy="517.5" r="4.5" class="blip live" style="fill:var(--flag);animation-delay:2.17s;opacity:.65"/>
+        <circle cx="275.5" cy="437.8" r="6" class="blip live" style="fill:var(--ml);animation-delay:3.58s"/>
+        <circle cx="232.5" cy="499.3" r="5" class="blip live" style="fill:var(--ml);animation-delay:3.58s;opacity:.8"/>
+        <circle cx="189.5" cy="560.7" r="4.5" class="blip live" style="fill:var(--ml);animation-delay:3.58s;opacity:.65"/>
+        <circle cx="247.7" cy="312.5" r="6" class="blip live" style="fill:var(--block);animation-delay:5s"/>
+        <circle cx="182.8" cy="275" r="5" class="blip live" style="fill:var(--block);animation-delay:5s;opacity:.8"/>
+        <circle cx="117.8" cy="237.5" r="4.5" class="blip live" style="fill:var(--block);animation-delay:5s;opacity:.65"/>
+      </g>
+      <circle cx="330" cy="360" r="7" style="fill:var(--accent)" class="glow"/>
+      <circle cx="330" cy="360" r="2.6" style="fill:var(--bg)"/>
+      <!-- ring labels -->
+      <g class="mono" font-size="11.5" font-weight="700" letter-spacing=".8" text-anchor="middle">
+        <text x="330" y="258" style="fill:var(--edge)">EDGE · 13 ms</text>
+        <text x="330" y="183" style="fill:var(--stream)"><tspan class="vi">STREAM · 1,58 s</tspan><tspan class="en">STREAM · 1.58 s</tspan></text>
+        <text x="330" y="108" style="fill:var(--batch)"><tspan class="vi">BATCH · 3,74 phút</tspan><tspan class="en">BATCH · 3.74 min</tspan></text>
+      </g>
+      <g class="tag">
+        <rect x="404" y="276" width="196" height="24" rx="6" style="stroke:var(--block)"/>
+        <text x="414" y="292" style="fill:var(--ink)">BLOCK · spike + new_device</text>
+        <rect x="416" y="409" width="150" height="24" rx="6" style="stroke:var(--flag)"/>
+        <text x="426" y="425" style="fill:var(--ink)">FLAG · velocity</text>
+        <rect x="104" y="452" width="160" height="24" rx="6" style="stroke:var(--ml)"/>
+        <text x="114" y="468" style="fill:var(--ink)">FLAG · ml_score</text>
+      </g>
+      <text x="330" y="650" text-anchor="middle" class="mono" font-size="11" style="fill:var(--muted)" letter-spacing=".6"><tspan class="vi">bán kính = tầng phát hiện muộn đến đâu (trung vị)</tspan><tspan class="en">radius = how late each tier detects (median)</tspan></text>
+    </svg>
+  </div>
+  <div class="title-wrap">
+    <div class="kicker"><span class="vi">Mini project · Những xu hướng mới trong CNTT</span><span class="en">Mini project · New Trends in IT</span></div>
+    <h1 style="font-size:64px"><span class="vi">Cảnh báo giao dịch<br>đáng ngờ tại <em>Edge</em></span><span class="en">Flagging suspicious<br>transfers at the <em>edge</em></span></h1>
+    <p class="sub"><span class="vi">Một bộ luật, ba tầng xử lý: Edge · Stream · Batch trên Cloudflare</span><span class="en">One rule set, three tiers: edge · stream · batch on Cloudflare</span></p>
+    <p class="lede">
+      <span class="vi">“Một cảnh báo dù chính xác nhưng đến sau khi ví đã hoàn tất giao dịch thì chỉ còn giúp điều tra.”</span>
+      <span class="en">“An alert that arrives after the wallet has completed the transfer, however accurate, can only help the investigation.”</span>
+    </p>
+    <div class="team">
+      <div class="member"><span class="av" style="background:var(--c1)">MH</span><b>Bùi Minh Hiếu</b></div>
+      <div class="member"><span class="av" style="background:var(--c2)">LK</span><b>Ngô Lê Khoa</b></div>
+      <div class="member"><span class="av" style="background:var(--c3)">MT</span><b>Lý Minh Trung</b></div>
+    </div>
+    <p class="supervisor"><span class="vi">Nhóm <b>NovaPay Radar</b> · Giảng viên hướng dẫn: <b>PGS. TS. Thoại Nam</b></span><span class="en">Team <b>NovaPay Radar</b> · Supervisor: <b>Assoc. Prof. Thoại Nam</b></span></p>
+    <div class="cta">
+      <button class="btn primary" data-go="next"><span class="vi">Bắt đầu</span><span class="en">Start</span> →</button>
+      <button class="btn" data-act="toc"><span class="vi">Mục lục</span><span class="en">Contents</span></button>
+      <a class="btn" data-pptx href="assets/pptx/NovaPay-Radar_VI.pptx" download>PowerPoint</a>
+      <a class="btn" data-pdf href="assets/pdf/NovaPay-Radar_VI.pdf" download>PDF</a>
+      <div class="lang" role="group" aria-label="Language"><button data-act="lang" data-lang="vi" aria-pressed="true">VI</button><button data-act="lang" data-lang="en" aria-pressed="false">EN</button></div>
+    </div>
+    <p class="hint">
+      <kbd>←</kbd> <kbd>→</kbd> <kbd>Space</kbd> <span class="vi">chuyển slide</span><span class="en">navigate</span> ·
+      <kbd>N</kbd> <span class="vi">ghi chú</span><span class="en">notes</span> ·
+      <kbd>L</kbd> VI/EN ·
+      <kbd>T</kbd> <span class="vi">giao diện</span><span class="en">theme</span> ·
+      <kbd>M</kbd> <span class="vi">mục lục</span><span class="en">contents</span> ·
+      <kbd>F</kbd> <span class="vi">toàn màn hình</span><span class="en">fullscreen</span>
+    </p>
+  </div>
+  <aside class="notes">
+    <p class="vi">Giới thiệu đề tài mini project và nhóm NovaPay Radar. Đây là phần tiếp nối seminar “Từ Batch đến Real-time”: seminar hỏi vì sao phải nhanh, còn mini project đo cụ thể — đặt bộ phát hiện gian lận ngay tại biên thì nhanh hơn bao nhiêu, tốn thêm gì, và có chính xác hơn không. Hình radar bên phải: cùng một giao dịch được ba tầng phát hiện ở ba thời điểm khác nhau.</p>
+    <p class="en">Introduce the mini project and the NovaPay Radar team. It follows on from the seminar “From Batch to Real-time”: the seminar asked why speed matters; the mini project measures it — if we put the fraud detector right at the edge, how much faster is it, what does it cost, and is it any more accurate? The radar on the right: the same transfer is detected by three tiers at three different times.</p>
+  </aside>
+</section>
+
+<!-- =====================================================
+     AGENDA
+     ===================================================== -->
+<section class="slide" data-ch="0" data-sec="agenda" id="agenda">
+  <h2><span class="vi">Năm câu hỏi dẫn dắt bài trình bày</span><span class="en">Five questions that drive the talk</span></h2>
+  <div class="s-body" style="display:flex;flex-direction:column;justify-content:center;gap:0">
+    <div class="agenda">
+      <button class="ag rise" style="--i:0;--c:var(--c1)" data-go="#ch1">
+        <span class="no">Q1</span>
+        <h3><span class="vi">Vì sao tại biên?</span><span class="en">Why at the edge?</span></h3>
+        <p><span class="vi">Thời hạn quyết định của ví, ba lựa chọn kiến trúc và năm câu hỏi nghiên cứu.</span><span class="en">The wallet's decision deadline, three architectures and five research questions.</span></p>
+        <span class="rng">slide 4–6</span>
+      </button>
+      <button class="ag rise" style="--i:1;--c:var(--c2)" data-go="#ch2">
+        <span class="no">Q2</span>
+        <h3><span class="vi">Hệ thống chạy thế nào?</span><span class="en">How does it work?</span></h3>
+        <p><span class="vi">Ba tầng dùng chung <code>assess()</code>, vòng đời giao dịch, chống trùng, mô hình ML, dữ liệu mô phỏng.</span><span class="en">Three tiers sharing <code>assess()</code>, a transfer's life, de-duplication, the ML model, synthetic data.</span></p>
+        <span class="rng">slide 8–15</span>
+      </button>
+      <button class="ag rise" style="--i:2;--c:var(--c3)" data-go="#ch3">
+        <span class="no">Q3</span>
+        <h3><span class="vi">Kết quả ra sao?</span><span class="en">What did we find?</span></h3>
+        <p><span class="vi">Thời gian phát hiện, precision/recall, chi phí inline, 6 vùng địa lý, tiêm lỗi.</span><span class="en">Time to detect, precision/recall, inline cost, 6 regions, fault injection.</span></p>
+        <span class="rng">slide 17–23</span>
+      </button>
+      <button class="ag rise" style="--i:3;--c:var(--c4)" data-go="#ch4">
+        <span class="no">DEMO</span>
+        <h3><span class="vi">NovaPay &amp; Radar</span><span class="en">NovaPay &amp; Radar</span></h3>
+        <p><span class="vi">Ví mô phỏng chặn giao dịch, bảng giám sát đối chiếu ba tầng, video 9 cảnh.</span><span class="en">A mock wallet that blocks transfers, a monitor comparing three tiers, a 9-scene video.</span></p>
+        <span class="rng">slide 25–26</span>
+      </button>
+      <button class="ag rise" style="--i:4;--c:var(--c5)" data-go="#ch5">
+        <span class="no">Q5</span>
+        <h3><span class="vi">Còn gì chưa chắc?</span><span class="en">What is still open?</span></h3>
+        <p><span class="vi">Hạn chế của phép đo, liên hệ case study trong seminar, việc cần kiểm chứng tiếp.</span><span class="en">Limits of the measurements, links to the seminar's case studies, what to verify next.</span></p>
+        <span class="rng">slide 28–30</span>
+      </button>
+    </div>
+    <div class="crumbs rise" style="--i:5">
+      <span class="vi chips" style="gap:6px 8px;align-items:center"><span class="chip">Thời hạn</span>→<span class="chip">Kiến trúc</span>→<span class="chip">Câu hỏi</span>→<span class="chip">Thiết kế 3 tầng</span>→<span class="chip">Chống trùng</span>→<span class="chip">ML</span>→<span class="chip">Thực nghiệm</span>→<span class="chip">Demo</span>→<span class="chip">Hạn chế</span>→<span class="chip">Kết luận</span></span>
+      <span class="en chips" style="gap:6px 8px;align-items:center"><span class="chip">Deadline</span>→<span class="chip">Architecture</span>→<span class="chip">Questions</span>→<span class="chip">Three-tier design</span>→<span class="chip">De-duplication</span>→<span class="chip">ML</span>→<span class="chip">Experiments</span>→<span class="chip">Demo</span>→<span class="chip">Limits</span>→<span class="chip">Conclusion</span></span>
+    </div>
+    <div class="callout rise mt" style="--i:6;--ch:var(--accent)">
+      <span class="vi"><b>Thông điệp xuyên suốt:</b> đặt bộ phát hiện tại biên rút ngắn thời gian ra quyết định; nhưng chất lượng cảnh báo vẫn phụ thuộc vào luật, mô hình và dữ liệu — không phụ thuộc vào vị trí.</span>
+      <span class="en"><b>The common thread:</b> putting the detector at the edge shortens the time to a decision; but alert quality still depends on the rules, the model and the data — not on where the code runs.</span>
+    </div>
+  </div>
+  <aside class="notes">
+    <p class="vi">Bài đi theo năm phần: vì sao cần quyết định tại biên, hệ thống chạy thế nào, kết quả ra sao, demo, và những gì còn chưa chắc chắn. Thông điệp xuyên suốt: edge giúp quyết định nhanh hơn, nhưng không tự làm cảnh báo chính xác hơn.</p>
+    <p class="en">Five parts: why decide at the edge, how the system works, what we found, the demo, and what is still uncertain. The common thread: the edge makes decisions faster, but it does not make alerts more accurate by itself.</p>
+  </aside>
+</section>
+
+<!-- =====================================================
+     CHAPTER 1 — WHY AT THE EDGE?
+     ===================================================== -->
+<section class="slide divider" data-ch="1" id="ch1" data-toc-vi="01 — Vì sao tại biên?" data-toc-en="01 — Why at the edge?">
+  <div class="stream"><i style="--d:0"></i><i style="--d:1.1"></i><i style="--d:2.2"></i></div>
+  <div class="big">01</div>
+  <div class="d-kicker"><span class="vi">Câu hỏi 1</span><span class="en">Question 1</span></div>
+  <h2><span class="vi">Vì sao phải quyết định tại biên?</span><span class="en">Why decide at the edge?</span></h2>
+  <p class="lede"><span class="vi">Với ví điện tử, câu hỏi không còn là “dữ liệu mới đến đâu”, mà là tín hiệu bất thường có đến kịp để tác động vào giao dịch đang diễn ra hay không.</span><span class="en">For a wallet the question is no longer “how fresh is the data” but whether a warning arrives in time to affect the transfer that is happening now.</span></p>
+  <ol>
+    <li><b>1.1</b><span class="vi">Thời hạn thật sự: lúc ví nhận câu trả lời</span><span class="en">The real deadline: when the wallet gets its answer</span></li>
+    <li><b>1.2</b><span class="vi">Batch, Lambda, Kappa — và lựa chọn của NovaPay</span><span class="en">Batch, Lambda, Kappa — and NovaPay's choice</span></li>
+    <li><b>1.3</b><span class="vi">Năm câu hỏi nghiên cứu</span><span class="en">Five research questions</span></li>
+  </ol>
+</section>
+
+<!-- 1.1 DEADLINE -->
+<section class="slide" data-ch="1" data-sec="1.1" id="deadline">
+  <h2><span class="vi">Thời hạn thật sự: <em>lúc ví nhận câu trả lời</em></span><span class="en">The real deadline: <em>when the wallet gets its answer</em></span></h2>
+  <div class="s-body">
+    <div class="card rise fig fig-scroll" style="--i:0;padding:14px 18px 6px">
+      <svg viewBox="0 0 1110 262" role="img" aria-label="Log-scale timeline: the edge decides in 13 ms, before the wallet receives its response at about 186 ms; the stream tier detects at 1.58 s and batch at 3.74 minutes, after the response and after the roughly 60 seconds fraudsters need to move money to a mule account">
+        <rect x="120" y="34" width="364.6" height="176" rx="8" style="fill:color-mix(in srgb, var(--good) 7%, transparent)"/>
+        <rect x="484.6" y="34" width="615.4" height="176" rx="8" style="fill:color-mix(in srgb, var(--bad) 6%, transparent)"/>
+        <!-- grid -->
+        <g class="grid"><line x1="120" y1="34" x2="120" y2="210"/><line x1="280.6" y1="34" x2="280.6" y2="210"/><line x1="441.2" y1="34" x2="441.2" y2="210"/><line x1="601.8" y1="34" x2="601.8" y2="210"/><line x1="762.4" y1="34" x2="762.4" y2="210"/><line x1="887.5" y1="34" x2="887.5" y2="210"/><line x1="1048.1" y1="34" x2="1048.1" y2="210"/></g>
+        <g class="mono tm" font-size="12" text-anchor="middle"><text x="120" y="230">1 ms</text><text x="280.6" y="230">10 ms</text><text x="441.2" y="230">100 ms</text><text x="601.8" y="230">1 s</text><text x="762.4" y="230">10 s</text><text x="887.5" y="230"><tspan class="vi">1 phút</tspan><tspan class="en">1 min</tspan></text><text x="1048.1" y="230"><tspan class="vi">10 phút</tspan><tspan class="en">10 min</tspan></text></g>
+        <!-- lanes -->
+        <g class="mono" font-size="12.5" font-weight="700" letter-spacing=".6">
+          <text x="0" y="76" class="t-edge-f">EDGE</text><text x="0" y="128" class="t-stream-f">STREAM</text><text x="0" y="180" class="t-batch-f">BATCH</text>
+        </g>
+        <line x1="120" y1="72" x2="299" y2="72" class="ln-edge" stroke-width="3"/><circle cx="299" cy="72" r="7" class="f-edge"/>
+        <line x1="120" y1="124" x2="633.6" y2="124" class="ln-stream" stroke-width="3"/><circle cx="633.6" cy="124" r="7" class="f-stream"/>
+        <line x1="120" y1="176" x2="979.4" y2="176" class="ln-batch" stroke-width="3"/><circle cx="979.4" cy="176" r="7" class="f-batch"/>
+        <g font-size="13" font-weight="700"><text x="311" y="68">13 ms</text><text x="645.6" y="120"><tspan class="vi">1,58 s</tspan><tspan class="en">1.58 s</tspan></text><text x="967.4" y="161" text-anchor="end"><tspan class="vi">3,74 phút</tspan><tspan class="en">3.74 min</tspan></text></g>
+        <!-- deadline: wallet response -->
+        <line x1="484.6" y1="26" x2="484.6" y2="210" style="stroke:var(--ink)" stroke-width="2" stroke-dasharray="6 4"/>
+        <text x="484.6" y="18" text-anchor="middle" class="mono" font-size="11.5" font-weight="700" letter-spacing=".6"><tspan class="vi">VÍ NHẬN PHẢN HỒI · ~186 ms</tspan><tspan class="en">WALLET GETS ITS ANSWER · ~186 ms</tspan></text>
+        <!-- 60 s mule -->
+        <line x1="887.5" y1="40" x2="887.5" y2="210" class="ln-bad" stroke-dasharray="3 4"/>
+        <text x="880" y="54" font-size="12" class="tb" text-anchor="end"><tspan class="vi">~60 s: tiền đã sang tài khoản la</tspan><tspan class="en">~60 s: money already in a mule account</tspan></text>
+        <text x="130" y="252" font-size="12.5" class="tg">← <tspan class="vi">còn kịp chặn hoặc hỏi OTP</tspan><tspan class="en">still in time to block or ask for an OTP</tspan></text>
+        <text x="1096" y="252" font-size="12.5" class="tb" text-anchor="end"><tspan class="vi">đã qua thời điểm quyết định — chỉ còn giám sát, điều tra</tspan><tspan class="en">past the decision point — only monitoring and investigation remain</tspan> →</text>
+      </svg>
+    </div>
+    <div class="g3 mt">
+      <div class="card rise" style="--i:1">
+        <span class="label c"><span class="vi">Seminar · slide 4</span><span class="en">Seminar · slide 4</span></span>
+        <p class="small" style="margin:0"><span class="vi">Kẻ gian ở Thái Lan chỉ cần khoảng <b>60 giây</b> để chuyển tiền nạn nhân sang tài khoản trung gian.</span><span class="en">Fraudsters in Thailand need only about <b>60 seconds</b> to move a victim's money into a mule account.</span><sup class="r">[15]</sup></p>
+      </div>
+      <div class="card rise" style="--i:2">
+        <span class="label c"><span class="vi">Thời hạn của NovaPay</span><span class="en">NovaPay's deadline</span></span>
+        <p class="small" style="margin:0"><span class="vi">Mốc có ý nghĩa nghiệp vụ nhất là <b>lúc ví nhận câu trả lời</b>. Cảnh báo đến sau đó vẫn giúp điều tra, nhưng ví đã qua lần quyết định đầu tiên.</span><span class="en">The moment that matters most is <b>when the wallet gets its answer</b>. A later alert still helps investigators, but the first decision has already been made.</span></p>
+      </div>
+      <div class="card hl rise" style="--i:3">
+        <span class="label c"><span class="vi">Câu hỏi của mini project</span><span class="en">The mini project's question</span></span>
+        <p class="small" style="margin:0"><span class="vi">Đặt bộ phát hiện ngay trong yêu cầu <code>POST /tx</code> thì <b>nhanh hơn bao nhiêu</b>, <b>tốn thêm gì</b>, và <b>có chính xác hơn không</b>?</span><span class="en">If the detector runs inside the <code>POST /tx</code> request, <b>how much faster</b> is it, <b>what does it cost</b>, and <b>is it more accurate</b>?</span></p>
+      </div>
+    </div>
+  </div>
+  <p class="src"><span class="vi">Số đo: results/metrics.md (trung vị TTD theo giao dịch, 3 seed) · results/inline.json (RTT p50 khi bật kiểm tra)</span><span class="en">Data: results/metrics.md (median per-transaction TTD, 3 seeds) · results/inline.json (RTT p50 with the check on)</span> · [15] Kai Waehner, 10/2024</p>
+  <aside class="notes">
+    <p class="vi">Trục ngang là thang log: mỗi vạch gấp mười lần. Đường nét đứt là lúc ví nhận phản hồi — khoảng 186 ms. Chỉ tầng edge kịp ra quyết định trước mốc đó. Stream đến sau 1,58 giây, batch sau gần 4 phút — muộn hơn cả 60 giây mà kẻ gian cần để chuyển tiền đi trong case study ở seminar. Vì vậy câu hỏi của nhóm là: đặt bộ phát hiện ngay trong yêu cầu thì nhanh hơn bao nhiêu, tốn gì, và có chính xác hơn không.</p>
+    <p class="en">The horizontal axis is logarithmic: each gridline is ten times the previous one. The dashed line is when the wallet gets its answer — about 186 ms. Only the edge tier decides before that. Stream arrives after 1.58 s and batch after almost 4 minutes — later than the 60 seconds fraudsters needed in the seminar's case study. So our question: if detection runs inside the request, how much faster is it, what does it cost, and is it more accurate?</p>
+  </aside>
+</section>
+
+<!-- 1.2 ARCHITECTURES -->
+<section class="slide" data-ch="1" data-sec="1.2" id="architectures">
+  <h2><span class="vi">Ba cách tổ chức xử lý — <em>và lựa chọn của NovaPay</em></span><span class="en">Three ways to organise processing — <em>and NovaPay's choice</em></span></h2>
+  <div class="s-body g-7-5">
+    <table class="tbl stagger">
+      <thead><tr><th style="width:26%"><span class="vi">Cách tổ chức</span><span class="en">Approach</span></th><th><span class="vi">Hệ quả đối với việc phát hiện</span><span class="en">What it means for detection</span></th></tr></thead>
+      <tbody>
+        <tr style="--i:0"><td><span class="vi">Xử lý theo lô</span><span class="en">Batch</span></td><td><span class="vi">Gom giao dịch thành cửa sổ và quét theo lịch. Với cron 5 phút, giao dịch đến ngay sau một lần quét phải chờ gần trọn chu kỳ kế tiếp.</span><span class="en">Groups transfers into windows and scans on a schedule. With a 5-minute cron, a transfer that lands just after a scan waits almost a full cycle.</span></td></tr>
+        <tr style="--i:1"><td><span class="vi">Kiến trúc Lambda</span><span class="en">Lambda architecture</span><sup class="r">[11]</sup></td><td><span class="vi">Một đường xử lý nhanh và một đường xử lý lịch sử. Hai bản cài đặt độc lập có thể hiểu một luật khác nhau, khiến đối soát khó hơn.</span><span class="en">A fast path plus a historical path. Two independent implementations can read one rule differently, which makes reconciliation harder.</span></td></tr>
+        <tr style="--i:2"><td><span class="vi">Kiến trúc Kappa</span><span class="en">Kappa architecture</span><sup class="r">[11][12]</sup></td><td><span class="vi">Giữ luồng sự kiện để phát lại khi cần tính lại. Phát lại đòi hỏi còn đủ lịch sử và biết thứ tự nào dùng để dựng trạng thái.</span><span class="en">Keeps the event stream so results can be recomputed by replay. Replay needs enough history and a defined order for rebuilding state.</span></td></tr>
+      </tbody>
+    </table>
+    <div class="stack">
+      <div class="card hl rise" style="--i:3">
+        <span class="label c"><span class="vi">NovaPay: một <code>assess()</code>, ba thời điểm</span><span class="en">NovaPay: one <code>assess()</code>, three moments</span></span>
+        <p class="small" style="margin:0 0 10px"><span class="vi">Cả ba tầng gọi chung một hàm, nên đổi <b>thời điểm chạy</b> mà vẫn giữ nguyên định nghĩa “đáng ngờ” — tránh được bài toán hai bản cài đặt của Lambda.</span><span class="en">All three tiers call the same function, so the <b>moment it runs</b> changes while the definition of “suspicious” stays fixed — avoiding Lambda's two-implementations problem.</span></p>
+        <p class="small" style="margin:0"><span class="vi">Batch dựng lại trạng thái từ các hàng trong D1 theo thứ tự <code>(receivedAt, txId)</code>: ý tưởng phát lại của Kappa trong phạm vi một cơ sở dữ liệu.</span><span class="en">Batch rebuilds state from D1 rows ordered by <code>(receivedAt, txId)</code>: Kappa's replay idea within a single database.</span></p>
+      </div>
+      <div class="card rise" style="--i:4">
+        <span class="label"><span class="vi">Ba khái niệm độc lập</span><span class="en">Three independent ideas</span></span>
+        <ul class="ul small">
+          <li><span class="vi"><b>Hướng sự kiện</b> — điều kích hoạt: một giao dịch vừa đến.</span><span class="en"><b>Event-driven</b> — the trigger: a transfer just arrived.</span></li>
+          <li><span class="vi"><b>Serverless</b> — cách vận hành: nền tảng gọi Worker và consumer.</span><span class="en"><b>Serverless</b> — how it runs: the platform invokes the Worker and consumer.</span></li>
+          <li><span class="vi"><b>Edge</b> — vị trí: điểm mạng gần ví. Worker gần ví vẫn có thể phải gọi dữ liệu ở xa.</span><span class="en"><b>Edge</b> — where: the network point near the wallet. A nearby Worker may still call distant data.</span><sup class="r">[9][10]</sup></li>
+        </ul>
+      </div>
+    </div>
+  </div>
+  <aside class="notes">
+    <p class="vi">Seminar đã giới thiệu batch, Lambda và Kappa. Với bài toán gian lận: batch chờ theo lịch; Lambda có hai bản cài đặt dễ lệch nhau; Kappa phát lại luồng nhưng cần đủ lịch sử và thứ tự xác định. NovaPay chọn cách thí nghiệm: một hàm assess() dùng chung, chạy ở ba thời điểm. Cũng cần tách ba khái niệm hay bị gộp: hướng sự kiện là điều kích hoạt, serverless là cách vận hành, edge là vị trí — Worker nhận yêu cầu gần ví nhưng vẫn có thể phải gọi dữ liệu ở xa (bài học data locality ở seminar).</p>
+    <p class="en">The seminar covered batch, Lambda and Kappa. For fraud: batch waits for its schedule; Lambda has two implementations that can drift apart; Kappa replays the stream but needs enough history and a defined order. NovaPay sets up an experiment: one shared assess() run at three different moments. Also separate three ideas that often get merged: event-driven is the trigger, serverless is how it runs, edge is where — a Worker near the wallet may still call distant data (the seminar's data-locality lesson).</p>
+  </aside>
+</section>
+
+<!-- 1.3 RESEARCH QUESTIONS -->
+<section class="slide" data-ch="1" data-sec="1.3" id="rq">
+  <h2><span class="vi">Năm câu hỏi nghiên cứu</span><span class="en">Five research questions</span></h2>
+  <div class="s-body">
+    <table class="tbl stagger">
+      <thead><tr><th style="width:8%">RQ</th><th style="width:44%"><span class="vi">Câu hỏi</span><span class="en">Question</span></th><th><span class="vi">Đo bằng</span><span class="en">Measured by</span></th><th style="width:9%">Slide</th></tr></thead>
+      <tbody>
+        <tr style="--i:0"><td class="mono">RQ1</td><td><span class="vi">Mỗi tầng phát hiện một vụ gian lận mất bao lâu?</span><span class="en">How long does each tier take to detect fraud?</span></td><td><span class="vi">TTD theo giao dịch và theo vụ (median, p95, CI 95%)</span><span class="en">Per-transaction and per-case TTD (median, p95, 95% CI)</span></td><td class="mono"><a href="#/18" data-go="#ttd">18</a></td></tr>
+        <tr style="--i:1"><td class="mono">RQ2</td><td><span class="vi">Kiểm tra inline bằng Durable Object làm người dùng chờ thêm bao nhiêu?</span><span class="en">How much extra wait does the inline Durable Object check add?</span></td><td><span class="vi">RTT bật/tắt kiểm tra, header <code>Server-Timing: do</code>, cold start</span><span class="en">RTT with the check on/off, <code>Server-Timing: do</code> header, cold start</span></td><td class="mono"><a href="#/21" data-go="#inline">21</a></td></tr>
+        <tr style="--i:2"><td class="mono">RQ3</td><td><span class="vi">Đặt trạng thái tại biên nhanh hơn tập trung tới đâu, ở vùng nào?</span><span class="en">How much faster is state at the edge than centralised, and where?</span></td><td><span class="vi">Globalping ghép cặp 6 vùng; tương đương với máy chủ Node tập trung</span><span class="en">Paired Globalping probes in 6 regions; equivalence with a central Node server</span></td><td class="mono"><a href="#/22" data-go="#regions">22</a></td></tr>
+        <tr style="--i:3"><td class="mono">RQ4</td><td><span class="vi">Ba tầng có bắt giống nhau không? ML có bắt thêm ca luật bỏ sót?</span><span class="en">Do the tiers catch the same things? Does ML catch what the rules miss?</span></td><td><span class="vi">Precision/recall theo giao dịch, recall theo vụ, theo từng tín hiệu</span><span class="en">Per-transaction precision/recall, per-case recall, per signal</span></td><td class="mono"><a href="#/19" data-go="#accuracy">19–20</a></td></tr>
+        <tr style="--i:4"><td class="mono">RQ5</td><td><span class="vi">Queue, consumer hay DO lỗi thì có mất hoặc trùng cảnh báo không?</span><span class="en">If the queue, consumer or DO fails, are alerts lost or duplicated?</span></td><td><span class="vi">Tiêm lỗi 30% và kiểm tra 3 tiêu chí</span><span class="en">30% fault injection checked against 3 criteria</span></td><td class="mono"><a href="#/23" data-go="#faults">23</a></td></tr>
+      </tbody>
+    </table>
+    <div class="callout rise mt" style="--i:5">
+      <span class="vi"><b>Phạm vi:</b> ví mô phỏng NovaPay, dữ liệu giả lập có nhãn thật, hạ tầng Cloudflare gói Free (Workers, Durable Objects, Queues, D1, Cron). Không tích hợp hệ thống thanh toán thật.</span>
+      <span class="en"><b>Scope:</b> the NovaPay mock wallet, labelled synthetic data, Cloudflare's Free plan (Workers, Durable Objects, Queues, D1, Cron). No real payment system is involved.</span>
+    </div>
+  </div>
+  <aside class="notes">
+    <p class="vi">Năm câu hỏi này quyết định cấu trúc phần kết quả. RQ1 về tốc độ, RQ2 về cái giá phải trả, RQ3 về vị trí đặt trạng thái, RQ4 về độ chính xác, RQ5 về độ bền khi có lỗi. Cột cuối là slide trả lời từng câu. Lưu ý phạm vi: dữ liệu mô phỏng, không phải giao dịch ngân hàng thật.</p>
+    <p class="en">These five questions shape the results chapter. RQ1 is speed, RQ2 is the price, RQ3 is where state lives, RQ4 is accuracy, RQ5 is robustness under failure. The last column points to the slide that answers each one. Note the scope: synthetic data, not real bank transfers.</p>
+  </aside>
+</section>
+
+<!-- =====================================================
+     CHAPTER 2 — HOW DOES IT WORK?
+     ===================================================== -->
+<section class="slide divider" data-ch="2" id="ch2" data-toc-vi="02 — Hệ thống chạy thế nào?" data-toc-en="02 — How does it work?">
+  <div class="stream"><i style="--d:0"></i><i style="--d:1.1"></i><i style="--d:2.2"></i></div>
+  <div class="big">02</div>
+  <div class="d-kicker"><span class="vi">Câu hỏi 2</span><span class="en">Question 2</span></div>
+  <h2><span class="vi">Hệ thống chạy thế nào?</span><span class="en">How does it work?</span></h2>
+  <p class="lede"><span class="vi">Một Cloudflare Worker, ba điểm xử lý, một bộ luật dùng chung — để so sánh công bằng thời gian chờ của mỗi tầng.</span><span class="en">One Cloudflare Worker, three processing points, one shared rule set — so the tiers can be compared fairly.</span></p>
+  <ol>
+    <li><b>2.1</b><span class="vi">Từ demo lượt nhấp đến giao dịch ví</span><span class="en">From the click demo to wallet transfers</span></li>
+    <li><b>2.2</b><span class="vi">Kiến trúc ba tầng</span><span class="en">The three-tier architecture</span></li>
+    <li><b>2.3</b><span class="vi">Một định nghĩa “đáng ngờ” dùng chung</span><span class="en">One shared definition of “suspicious”</span></li>
+    <li><b>2.4</b><span class="vi">Vòng đời một giao dịch</span><span class="en">The life of a transfer</span></li>
+    <li><b>2.5</b><span class="vi">Trùng lặp và sự cố</span><span class="en">Duplicates and failures</span></li>
+    <li><b>2.6</b><span class="vi">Stream và batch: lô, cửa sổ, watermark</span><span class="en">Stream and batch: batches, windows, watermark</span></li>
+    <li><b>2.7</b><span class="vi">Mô hình hồi quy logistic</span><span class="en">The logistic regression model</span></li>
+    <li><b>2.8</b><span class="vi">Dữ liệu mô phỏng có nhãn</span><span class="en">Labelled synthetic data</span></li>
+  </ol>
+</section>
+
+<!-- 2.1 FROM DEMO TO WALLET -->
+<section class="slide" data-ch="2" data-sec="2.1" id="from-demo">
+  <h2><span class="vi">Từ demo lượt nhấp đến <em>giao dịch ví</em></span><span class="en">From the click demo to <em>wallet transfers</em></span></h2>
+  <div class="s-body g-8-4">
+    <table class="tbl sm stagger">
+      <thead><tr><th style="width:17%"><span class="vi">Chức năng</span><span class="en">Function</span></th><th style="width:30%"><span class="vi">Demo seminar (flash sale)</span><span class="en">Seminar demo (flash sale)</span></th><th><span class="vi">Mini project NovaPay</span><span class="en">NovaPay mini project</span></th></tr></thead>
+      <tbody>
+        <tr style="--i:0"><td><span class="vi">Thu nhận</span><span class="en">Ingest</span></td><td><span class="vi">Ghi nhận sản phẩm được bấm.</span><span class="en">Record which product was tapped.</span></td><td><span class="vi">Kiểm tra giao dịch và hỏi lịch sử tài khoản <b>ngay trong yêu cầu</b>.</span><span class="en">Validate the transfer and consult the account's history <b>inside the request</b>.</span> <span class="chip c">Worker + DO</span></td></tr>
+        <tr style="--i:1"><td><span class="vi">Đệm</span><span class="en">Buffer</span></td><td><span class="vi">Gom lượt nhấp thành lô.</span><span class="en">Batch the clicks.</span></td><td><span class="vi">Queue tách tốc độ gửi của ví khỏi tốc độ xử lý phía sau.</span><span class="en">The queue decouples the wallet's send rate from downstream processing.</span> <span class="chip c">Queue</span></td></tr>
+        <tr style="--i:2"><td><span class="vi">Xử lý</span><span class="en">Process</span></td><td><span class="vi">Cộng thêm lượt nhấp mới.</span><span class="en">Add the new clicks.</span></td><td><span class="vi">Xét luật, chấm điểm, ra tín hiệu <b>theo từng tài khoản</b>.</span><span class="en">Apply rules, score, emit signals <b>per account</b>.</span> <span class="chip c">assess()</span></td></tr>
+        <tr style="--i:3"><td><span class="vi">Lưu trữ</span><span class="en">Store</span></td><td><span class="vi">Lưu sự kiện và tổng đếm.</span><span class="en">Store events and totals.</span></td><td><span class="vi">Lưu giao dịch, cảnh báo và các lần chạy batch.</span><span class="en">Store transfers, alerts and batch runs.</span> <span class="chip c">D1</span></td></tr>
+        <tr style="--i:4"><td><span class="vi">Hiển thị</span><span class="en">Serve</span></td><td><span class="vi">Đối chiếu hai bộ đếm.</span><span class="en">Compare two counters.</span></td><td><span class="vi">Đối chiếu luật kích hoạt và thời điểm phát hiện của ba tầng.</span><span class="en">Compare triggered rules and detection times across three tiers.</span> <span class="chip c">Radar</span></td></tr>
+      </tbody>
+    </table>
+    <div class="stack">
+      <div class="card rise" style="--i:5">
+        <span class="label"><span class="vi">Cùng một lỗi “giao lại”…</span><span class="en">The same “redelivery” bug…</span></span>
+        <p class="small" style="margin:0 0 8px"><span class="vi"><b>Ở demo:</b> bộ đếm tăng hai lần — sai một con số.</span><span class="en"><b>In the demo:</b> a counter goes up twice — one wrong number.</span></p>
+        <p class="small" style="margin:0"><span class="vi"><b>Ở NovaPay:</b> tần suất tăng giả tạo → luật <code>velocity</code> kích hoạt → <b>đổi quyết định</b> của một giao dịch thật.</span><span class="en"><b>In NovaPay:</b> the rate is inflated → <code>velocity</code> fires → <b>a real transfer's decision changes</b>.</span></p>
+      </div>
+      <div class="callout rise" style="--i:6">
+        <span class="vi">Vì vậy mã giao dịch và ràng buộc chống ghi trùng là <b>một phần của thiết kế phát hiện</b>, không chỉ là chi tiết lưu trữ.</span>
+        <span class="en">So transaction IDs and de-duplication constraints are <b>part of the detection design</b>, not just a storage detail.</span>
+      </div>
+      <a class="btn rise" style="--i:7;align-self:flex-start" href="https://trungly-hcmut.github.io/New_Trend_ICT_Event_Driven_Edge/#/12" target="_blank" rel="noopener"><span class="vi">Seminar · slide 12: pipeline 5 tầng</span><span class="en">Seminar · slide 12: the 5-layer pipeline</span> ↗</a>
+    </div>
+  </div>
+  <aside class="notes">
+    <p class="vi">Mini project giữ nguyên năm chức năng của pipeline trong seminar — thu nhận, đệm, xử lý, lưu trữ, hiển thị — nhưng yêu cầu về trạng thái khác hẳn. Demo flash sale chỉ cộng số; NovaPay phải nhớ lịch sử từng tài khoản. Điểm quan trọng: ở demo, một sự kiện giao lại chỉ làm bộ đếm sai; ở NovaPay nó có thể làm luật tần suất kích hoạt và đổi quyết định. Đó là lý do chống trùng nằm trong thiết kế phát hiện.</p>
+    <p class="en">The mini project keeps the seminar pipeline's five functions — ingest, buffer, process, store, serve — but the state requirements are very different. The flash-sale demo only adds numbers; NovaPay must remember each account's history. The key point: in the demo a redelivered event just skews a counter; in NovaPay it can fire the velocity rule and change a decision. That is why de-duplication is part of the detection design.</p>
+  </aside>
+</section>
+
+<!-- 2.2 ARCHITECTURE -->
+<section class="slide" data-ch="2" data-sec="2.2" id="architecture">
+  <h2><span class="vi">Một Worker, <em>ba điểm xử lý</em></span><span class="en">One Worker, <em>three processing points</em></span></h2>
+  <div class="s-body">
+    <div class="card rise fig fig-scroll" style="--i:0;padding:12px 16px 8px">
+      <svg viewBox="0 0 1152 330" role="img" aria-label="The wallet posts to a Worker that asks the account's Durable Object for a decision and answers immediately; the Worker sends the event to a queue whose consumer stores it in D1 and re-runs the rules; a cron job replays D1 every five minutes; the Radar dashboard reads D1">
+        <!-- lane labels -->
+        <g class="mono" font-size="12" font-weight="700" letter-spacing=".6">
+          <text x="0" y="64" class="t-edge-f">01 · EDGE</text><text x="0" y="82" class="tm" font-weight="500">≈ 13 ms</text>
+          <text x="0" y="182" class="t-stream-f">02 · STREAM</text><text x="0" y="200" class="tm" font-weight="500"><tspan class="vi">≈ 1,6 s</tspan><tspan class="en">≈ 1.6 s</tspan></text>
+          <text x="0" y="284" class="t-batch-f">03 · BATCH</text><text x="0" y="302" class="tm" font-weight="500"><tspan class="vi">≈ 3,7 phút</tspan><tspan class="en">≈ 3.7 min</tspan></text>
+        </g>
+        <!-- lane 1: edge -->
+        <rect x="110" y="30" width="160" height="82" rx="12" class="box"/>
+        <text x="190" y="58" text-anchor="middle" font-size="16" font-weight="700"><tspan class="vi">Ví NovaPay</tspan><tspan class="en">NovaPay wallet</tspan></text>
+        <text x="190" y="78" text-anchor="middle" font-size="12" class="mono t2">+ simulator</text>
+        <text x="190" y="98" text-anchor="middle" font-size="12" class="mono tm">POST /tx</text>
+        <rect x="320" y="30" width="200" height="82" rx="12" class="box-edge"/>
+        <text x="420" y="58" text-anchor="middle" font-size="16" font-weight="700">Worker · fetch</text>
+        <text x="420" y="78" text-anchor="middle" font-size="12" class="mono t2">validate · request.cf</text>
+        <text x="420" y="98" text-anchor="middle" font-size="12" class="tm">colo · country · asn</text>
+        <rect x="570" y="30" width="220" height="82" rx="12" class="box-edge"/>
+        <text x="680" y="58" text-anchor="middle" font-size="16" font-weight="700">Durable Object</text>
+        <text x="680" y="78" text-anchor="middle" font-size="12" class="mono t2"><tspan class="vi">AccountState · 1/tài khoản</tspan><tspan class="en">AccountState · 1/account</tspan></text>
+        <text x="680" y="98" text-anchor="middle" font-size="12" class="mono tm">assess() → update()</text>
+        <line x1="270" y1="56" x2="316" y2="56" class="ln-edge flow" marker-end="url(#ah-edge)"/>
+        <line x1="520" y1="56" x2="566" y2="56" class="ln-edge flow" marker-end="url(#ah-edge)"/>
+        <line x1="570" y1="92" x2="524" y2="92" class="ln-edge dash" marker-end="url(#ah-edge)"/>
+        <line x1="320" y1="92" x2="274" y2="92" class="ln-edge dash" marker-end="url(#ah-edge)"/>
+        <text x="190" y="132" text-anchor="middle" font-size="12" class="mono t2">← allow · flag · block</text>
+        <circle r="4.5" class="pkt glow" style="fill:var(--edge)"><animateMotion dur="3s" repeatCount="indefinite" path="M270 56 H566"/></circle>
+        <!-- fallback: queue down → write D1 directly -->
+        <path d="M470 30 V14 H910 V146" class="ln dash" marker-end="url(#ah)"/>
+        <text x="690" y="9" text-anchor="middle" font-size="11.5" class="tm"><tspan class="vi">Queue lỗi → ghi thẳng D1 rồi mới trả lời (via = direct)</tspan><tspan class="en">queue down → write D1 directly before answering (via = direct)</tspan></text>
+        <!-- lane 2: stream -->
+        <line x1="420" y1="112" x2="420" y2="146" class="ln-stream" marker-end="url(#ah-stream)"/>
+        <text x="430" y="136" font-size="11.5" class="tm"><tspan class="vi">send() trước khi trả lời ví</tspan><tspan class="en">send() before answering</tspan></text>
+        <rect x="320" y="150" width="200" height="72" rx="12" class="box-stream"/>
+        <text x="420" y="174" text-anchor="middle" font-size="16" font-weight="700">Queue tx-events</text>
+        <text x="420" y="193" text-anchor="middle" font-size="12" class="mono t2"><tspan class="vi">lô ≤ 20 · ≤ 1 s</tspan><tspan class="en">batch ≤ 20 · ≤ 1 s</tspan></text>
+        <text x="420" y="211" text-anchor="middle" font-size="12" class="tm">at-least-once · retry 5</text>
+        <rect x="570" y="150" width="220" height="72" rx="12" class="box-stream"/>
+        <text x="680" y="174" text-anchor="middle" font-size="16" font-weight="700">Consumer · queue()</text>
+        <text x="680" y="193" text-anchor="middle" font-size="12" class="mono t2">INSERT OR IGNORE</text>
+        <text x="680" y="211" text-anchor="middle" font-size="12" class="tm"><tspan class="vi">dựng lịch sử D1 → assess()</tspan><tspan class="en">rebuild history → assess()</tspan></text>
+        <line x1="520" y1="186" x2="566" y2="186" class="ln-stream flow" marker-end="url(#ah-stream)"/>
+        <line x1="790" y1="186" x2="836" y2="186" class="ln-stream flow" marker-end="url(#ah-stream)"/>
+        <!-- D1 -->
+        <rect x="840" y="150" width="140" height="174" rx="12" class="box"/>
+        <text x="910" y="182" text-anchor="middle" font-size="18" font-weight="700">D1</text>
+        <text x="910" y="204" text-anchor="middle" font-size="12" class="tm">SQLite serverless</text>
+        <g class="mono t2" font-size="12" text-anchor="middle"><text x="910" y="232">transactions</text><text x="910" y="250">alerts</text><text x="910" y="268">batch_runs</text></g>
+        <text x="910" y="294" text-anchor="middle" font-size="11" class="mono tm">UNIQUE</text>
+        <text x="910" y="310" text-anchor="middle" font-size="11" class="mono tm">(tx_id, tier, rule)</text>
+        <!-- lane 3: batch -->
+        <rect x="320" y="252" width="200" height="72" rx="12" class="box-batch"/>
+        <text x="420" y="282" text-anchor="middle" font-size="15" font-weight="700" class="mono">cron */5 * * * *</text>
+        <text x="420" y="304" text-anchor="middle" font-size="12" class="tm">scheduled()</text>
+        <rect x="570" y="252" width="220" height="72" rx="12" class="box-batch"/>
+        <text x="680" y="276" text-anchor="middle" font-size="16" font-weight="700">Batch replay</text>
+        <text x="680" y="295" text-anchor="middle" font-size="12" class="t2"><tspan class="vi">cửa sổ nối tiếp</tspan><tspan class="en">contiguous windows</tspan></text>
+        <text x="680" y="313" text-anchor="middle" font-size="12" class="mono tm">watermark −10 s</text>
+        <line x1="520" y1="288" x2="566" y2="288" class="ln-batch" marker-end="url(#ah-batch)"/>
+        <line x1="794" y1="288" x2="836" y2="288" class="ln-batch" marker-start="url(#ah-batch)" marker-end="url(#ah-batch)"/>
+        <!-- serve -->
+        <rect x="1010" y="150" width="142" height="72" rx="12" class="box" style="stroke:var(--c4)"/>
+        <text x="1081" y="174" text-anchor="middle" font-size="16" font-weight="700">Radar</text>
+        <text x="1081" y="193" text-anchor="middle" font-size="12" class="mono t2">/dashboard</text>
+        <text x="1081" y="211" text-anchor="middle" font-size="12" class="mono tm">/stats · /alerts</text>
+        <rect x="1010" y="252" width="142" height="72" rx="12" class="box" style="stroke-dasharray:5 4"/>
+        <text x="1081" y="278" text-anchor="middle" font-size="16" font-weight="700">Telegram</text>
+        <text x="1081" y="297" text-anchor="middle" font-size="12" class="tm"><tspan class="vi">tuỳ chọn</tspan><tspan class="en">optional</tspan></text>
+        <text x="1081" y="314" text-anchor="middle" font-size="12" class="mono tm"><tspan class="vi">≤ 1 tin / 60 s</tspan><tspan class="en">≤ 1 msg / 60 s</tspan></text>
+        <line x1="980" y1="186" x2="1006" y2="186" class="ln" marker-end="url(#ah)"/>
+        <line x1="980" y1="288" x2="1006" y2="288" class="ln dash" marker-end="url(#ah)"/>
+      </svg>
+    </div>
+    <div class="g3 mt">
+      <div class="card tight rise" style="--i:1"><span class="tier t-edge">Edge</span><p class="small" style="margin:8px 0 0"><span class="vi">Quyết định <b>trong yêu cầu</b> — chặn hoặc hỏi OTP trước khi tiền đi.</span><span class="en">Decides <b>inside the request</b> — block or ask for an OTP before money moves.</span></p></div>
+      <div class="card tight rise" style="--i:2"><span class="tier t-stream">Stream</span><p class="small" style="margin:8px 0 0"><span class="vi">Ghi D1 và <b>xét lại</b> trên lịch sử lưu trữ — cập nhật Radar sau vài giây.</span><span class="en">Stores to D1 and <b>re-checks</b> against stored history — Radar updates within seconds.</span></p></div>
+      <div class="card tight rise" style="--i:3"><span class="tier t-batch">Batch</span><p class="small" style="margin:8px 0 0"><span class="vi"><b>Đọc lại</b> cửa sổ giao dịch theo lịch — lớp đối soát toàn vẹn.</span><span class="en"><b>Re-reads</b> a window of transfers on a schedule — the reconciliation layer.</span></p></div>
+    </div>
+  </div>
+  <p class="src">mini-project/worker/src/index.js · wrangler.toml · CONTRACTS.md §1, §4, §11</p>
+  <aside class="notes">
+    <p class="vi">Toàn bộ là một Worker với ba điểm vào: fetch cho edge, queue cho stream, scheduled cho batch. Ở edge, Worker kiểm tra đầu vào, gắn thông tin điểm mạng, rồi hỏi Durable Object của đúng tài khoản đó: DO chấm điểm trên lịch sử trước giao dịch, cập nhật trạng thái và trả quyết định. Worker gửi sự kiện vào Queue rồi mới trả lời ví. Consumer lưu D1 và chạy lại bộ luật; cron mỗi 5 phút phát lại D1. Nếu Queue lỗi, Worker ghi thẳng D1 trước khi trả lời để không mất giao dịch.</p>
+    <p class="en">It is all one Worker with three entry points: fetch for the edge, queue for stream, scheduled for batch. At the edge the Worker validates input, adds network info, then asks that account's Durable Object: the DO scores against history before this transfer, updates state and returns a decision. The Worker sends the event to the queue before answering. The consumer stores to D1 and re-runs the rules; a cron replays D1 every 5 minutes. If the queue is down, the Worker writes D1 directly before answering, so nothing is lost.</p>
+  </aside>
+</section>
+
+<!-- 2.3 SHARED RULES -->
+<section class="slide" data-ch="2" data-sec="2.3" id="rules">
+  <h2><span class="vi">Một định nghĩa “đáng ngờ” <em>cho cả ba tầng</em></span><span class="en">One definition of “suspicious” <em>for all three tiers</em></span></h2>
+  <div class="s-body g-7-5">
+    <div class="stack">
+      <table class="tbl sm stagger">
+        <thead><tr><th style="width:31%"><span class="vi">Tín hiệu</span><span class="en">Signal</span></th><th><span class="vi">Điều kiện mặc định</span><span class="en">Default condition</span></th></tr></thead>
+        <tbody>
+          <tr style="--i:0"><td><span class="vi">Tần suất cao</span><span class="en">High rate</span><br><code>velocity</code></td><td><span class="vi">Trên 5 giao dịch trong 60 giây, tính cả giao dịch hiện tại.</span><span class="en">More than 5 transfers within 60 s, counting the current one.</span></td></tr>
+          <tr style="--i:1"><td><span class="vi">Số tiền tăng vọt</span><span class="en">Amount spike</span><br><code>amount_spike</code></td><td><span class="vi">≥ 2 triệu đồng <b>và</b> ≥ 5 × trung vị lịch sử, sau tối thiểu 5 giao dịch.</span><span class="en">≥ 2 million VND <b>and</b> ≥ 5 × the historical median, after at least 5 transfers.</span></td></tr>
+          <tr style="--i:2"><td><span class="vi">Thiết bị mới</span><span class="en">New device</span><br><code>new_device</code></td><td><span class="vi">Thiết bị chưa có trong danh sách, sau ít nhất 3 giao dịch trước.</span><span class="en">A device not seen before, once the account has at least 3 transfers.</span></td></tr>
+          <tr style="--i:3"><td><span class="vi">Điểm mô hình</span><span class="en">Model score</span><br><code>ml_score</code></td><td><span class="vi">Hồi quy logistic trên 6 đặc trưng; điểm ≥ 0,2558 thêm một tín hiệu.</span><span class="en">Logistic regression on 6 features; a score ≥ 0.2558 adds one signal.</span></td></tr>
+        </tbody>
+      </table>
+      <div class="ladder rise" style="--i:4">
+        <div><span class="dec allow">ALLOW</span><span><span class="vi">0 tín hiệu — cho qua</span><span class="en">0 signals — let it through</span></span></div>
+        <div><span class="dec flag">FLAG</span><span><span class="vi">1 tín hiệu — đánh dấu, ví hỏi thêm OTP</span><span class="en">1 signal — mark it; the wallet asks for an OTP</span></span></div>
+        <div><span class="dec block">BLOCK</span><span><span class="vi">≥ 2 tín hiệu khác nhau — chặn</span><span class="en">≥ 2 different signals — block</span></span></div>
+      </div>
+    </div>
+    <div class="stack">
+      <div class="card rise" style="--i:5">
+        <span class="label c"><span class="vi">Điểm vào duy nhất — worker/src/shared/assess.js</span><span class="en">The single entry point — worker/src/shared/assess.js</span></span>
+<pre class="code"><span class="k">export function</span> assess(state, tx, cfg, model) {
+  <span class="k">const</span> hits = evaluate(state, tx, cfg);
+  <span class="k">let</span> score = <span class="n">null</span>;
+  <span class="k">if</span> (model) {
+    score = lrScore(model,
+                    computeFeatures(state, tx));
+    <span class="k">if</span> (score &gt;= model.threshold)
+      hits.push({ rule: <span class="s">"ml_score"</span>, … });
+  }
+  <span class="k">return</span> { hits, score, decision: decide(hits) };
+}</pre>
+      </div>
+      <div class="card rise" style="--i:6">
+        <span class="label"><span class="vi">Ba tầng chỉ khác cách dựng <code>state</code></span><span class="en">Tiers differ only in how <code>state</code> is built</span></span>
+        <ul class="ul small">
+          <li><span class="vi"><b>Edge:</b> trạng thái trong Durable Object.</span><span class="en"><b>Edge:</b> state inside the Durable Object.</span></li>
+          <li><span class="vi"><b>Stream / batch:</b> dựng lại từ D1 theo <code>(receivedAt, txId)</code>.</span><span class="en"><b>Stream / batch:</b> rebuilt from D1 ordered by <code>(receivedAt, txId)</code>.</span></li>
+          <li><span class="vi"><code>state</code> là lịch sử <b>trước</b> giao dịch: đánh giá trước, cập nhật sau.</span><span class="en"><code>state</code> is the history <b>before</b> the transfer: evaluate first, update after.</span></li>
+        </ul>
+      </div>
+    </div>
+  </div>
+  <p class="src">CONTRACTS.md §5, §8 · worker/src/shared/rules/config.js</p>
+  <aside class="notes">
+    <p class="vi">Đây là điều kiện để so sánh công bằng: cả ba tầng và cả máy chủ đối chứng đều gọi đúng một hàm assess(). Ba luật cố định cộng điểm mô hình; không có tín hiệu thì cho qua, một tín hiệu thì đánh dấu và ví hỏi OTP, từ hai tín hiệu khác nhau thì chặn. Ba tầng chỉ khác chỗ lấy lịch sử: edge trong Durable Object, stream và batch dựng lại từ D1. Lịch sử luôn là trước giao dịch, nên một giao dịch không tự làm thay đổi dữ liệu dùng để đánh giá chính nó.</p>
+    <p class="en">This is what makes the comparison fair: all three tiers, and the central baseline server, call exactly one assess(). Three fixed rules plus the model score; no signal lets it through, one signal flags it and the wallet asks for an OTP, two different signals block it. The tiers differ only in where history comes from: the Durable Object at the edge, D1 for stream and batch. History is always taken before the transfer, so a transfer never changes the data used to judge it.</p>
+  </aside>
+</section>
+
+<!-- 2.4 LIFECYCLE -->
+<section class="slide" data-ch="2" data-sec="2.4" id="lifecycle">
+  <h2><span class="vi">Vòng đời một giao dịch: <em>lần chuyển thứ sáu trong một phút</em></span><span class="en">The life of a transfer: <em>the sixth one in a minute</em></span></h2>
+  <div class="s-body g-6-4">
+    <div class="card rise" style="--i:0">
+      <span class="label c"><span class="vi">Thiết bị quen · 100.000 đ · lần thứ 6 trong 60 giây</span><span class="en">Known device · 100,000 VND · 6th time in 60 s</span></span>
+      <ol class="steps">
+        <li><div><b><span class="vi">Ví gửi yêu cầu</span><span class="en">The wallet sends</span></b> — <code>POST /tx</code> <span class="vi">mang txId, tài khoản, người nhận, số tiền, thiết bị. Worker kiểm tra số tiền nguyên 1.000–500.000.000 đ và người nhận khác người gửi.</span><span class="en">carries txId, account, payee, amount, device. The Worker checks an integer amount of 1,000–500,000,000 VND and a different payee.</span></div></li>
+        <li><div><b><span class="vi">Edge đánh giá</span><span class="en">The edge assesses</span></b> — <span class="vi">ghi <code>receivedAt</code> bằng đồng hồ máy chủ; DO đọc lịch sử trước giao dịch, đếm cả lần hiện tại: 6 &gt; 5 → chỉ <code>velocity</code> → <b>flag</b>.</span><span class="en">stamps <code>receivedAt</code> with the server clock; the DO reads prior history and counts this one too: 6 &gt; 5 → only <code>velocity</code> → <b>flag</b>.</span></div></li>
+        <li><div><b><span class="vi">Ví nhận phản hồi</span><span class="en">The wallet gets its answer</span></b> — <span class="vi"><code>hits</code> nói tín hiệu nào kích hoạt; <code>via</code> nói sự kiện đã đi đâu. Hai câu hỏi khác nhau.</span><span class="en"><code>hits</code> says which signal fired; <code>via</code> says where the event went. Two different questions.</span></div></li>
+        <li><div><b><span class="vi">Stream đối chiếu</span><span class="en">Stream re-checks</span></b> — <span class="vi">consumer lưu sự kiện kèm quyết định edge, truy lịch sử D1; giao dịch cùng <code>receivedAt</code> xếp theo <code>txId</code> để phát lại có kết quả xác định.</span><span class="en">the consumer stores the event with the edge decision and queries D1; ties on <code>receivedAt</code> are ordered by <code>txId</code> so replay is deterministic.</span></div></li>
+        <li><div><b><span class="vi">Batch &amp; Radar</span><span class="en">Batch &amp; Radar</span></b> — <span class="vi">cron đọc lại giao dịch đã đủ thời gian chờ; cảnh báo mang <code>(txId, tier, rule)</code> nên Radar ghép được ba lần phát hiện.</span><span class="en">the cron re-reads transfers that have waited long enough; alerts carry <code>(txId, tier, rule)</code> so Radar can line up all three detections.</span></div></li>
+      </ol>
+    </div>
+    <div class="stack">
+      <div class="card rise tight" style="--i:1">
+        <span class="label">POST /tx</span>
+<pre class="code">{ <span class="s">"txId"</span>: <span class="s">"r-…-42:000123"</span>,
+  <span class="s">"accountId"</span>: <span class="s">"acc-007"</span>, <span class="s">"toAccount"</span>: <span class="s">"acc-031"</span>,
+  <span class="s">"amount"</span>: <span class="n">100000</span>,
+  <span class="s">"deviceId"</span>: <span class="s">"dev-acc-007-1"</span> }</pre>
+      </div>
+      <div class="card rise tight" style="--i:2">
+        <span class="label"><span class="vi">Phản hồi (minh hoạ)</span><span class="en">Response (illustrative)</span></span>
+<pre class="code">{ <span class="s">"ok"</span>: <span class="n">true</span>, <span class="s">"decision"</span>: <span class="s">"flag"</span>,
+  <span class="s">"hits"</span>: [{ <span class="s">"rule"</span>: <span class="s">"velocity"</span>,
+    <span class="s">"detail"</span>: { <span class="s">"count"</span>: <span class="n">6</span>, <span class="s">"windowMs"</span>: <span class="n">60000</span> } }],
+  <span class="s">"via"</span>: <span class="s">"queue"</span>, <span class="s">"colo"</span>: <span class="s">"SIN"</span>, <span class="s">"site"</span>: <span class="s">"edge"</span> }</pre>
+        <p class="tiny muted" style="margin:8px 0 0"><span class="vi">Header <code>Server-Timing: do;dur=…</code> đo riêng chặng Worker → DO.</span><span class="en">A <code>Server-Timing: do;dur=…</code> header times the Worker → DO hop.</span></p>
+      </div>
+    </div>
+  </div>
+  <p class="src">CONTRACTS.md §2–§4 · eval/smoke.js <span class="vi">(gửi 7 giao dịch, kiểm tra giao dịch thứ 6 bị đánh dấu)</span><span class="en">(sends 7 transfers, checks the 6th is flagged)</span></p>
+  <aside class="notes">
+    <p class="vi">Ví dụ lấy từ smoke test của dự án: cùng một thiết bị quen chuyển 100 nghìn đồng sáu lần trong một phút. Ở lần thứ sáu, số tiền và thiết bị đều bình thường, tín hiệu chỉ nằm ở số lần chuyển trong cửa sổ 60 giây. Edge trả flag ngay; ví hiển thị OTP. Hai trường hits và via trả lời hai câu hỏi khác nhau: tín hiệu nào kích hoạt, và sự kiện đã vào hàng đợi, được ghi thẳng hay là yêu cầu trùng.</p>
+    <p class="en">This example comes from the project's smoke test: one familiar device sends 100k VND six times within a minute. On the sixth, amount and device look normal; the only signal is the count inside the 60-second window. The edge returns flag at once and the wallet shows an OTP prompt. The hits and via fields answer different questions: which signal fired, and whether the event went to the queue, was written directly, or was a duplicate.</p>
+  </aside>
+</section>
+
+<!-- 2.5 DUPLICATES & FAILURES -->
+<section class="slide" data-ch="2" data-sec="2.5" id="failures">
+  <h2><span class="vi">Phản hồi thành công <em>≠</em> đánh giá rủi ro thành công</span><span class="en">A successful response <em>≠</em> a successful risk check</span></h2>
+  <div class="s-body g-5-7">
+    <div class="stack">
+      <span class="label c rise" style="--i:0;margin:0"><span class="vi">Hai kiểu trùng, hai lớp chặn</span><span class="en">Two kinds of duplicate, two guards</span></span>
+      <div class="card rise" style="--i:1">
+        <h3><span class="vi">Ví gửi lại cùng <code>txId</code></span><span class="en">The wallet resends a <code>txId</code></span></h3>
+        <p class="small" style="margin:0"><span class="vi">Còn trong 50 giao dịch gần nhất mà DO nhớ → trả lại kết quả cũ, <code>via = duplicate</code>, <b>không</b> đếm lại, <b>không</b> gửi Queue.</span><span class="en">Still among the 50 the DO remembers → return the earlier result, <code>via = duplicate</code>, <b>no</b> recount, <b>no</b> queue send.</span></p>
+      </div>
+      <div class="card rise" style="--i:2">
+        <h3><span class="vi">Queue giao lại một lô</span><span class="en">The queue redelivers a batch</span></h3>
+        <p class="small" style="margin:0"><span class="vi">Queue giao <b>ít nhất một lần</b>. Khoá duy nhất trong D1 bảo vệ từng giao dịch và từng bộ <code>(tx_id, tier, rule)</code>; ghi bằng <code>INSERT OR IGNORE</code>.</span><span class="en">The queue is <b>at-least-once</b>. Unique keys in D1 protect each transfer and each <code>(tx_id, tier, rule)</code>; writes use <code>INSERT OR IGNORE</code>.</span><sup class="r">[6]</sup></p>
+      </div>
+      <div class="card rise" style="--i:3">
+        <h3><span class="vi">Đồng thời trên một tài khoản</span><span class="en">Concurrency on one account</span></h3>
+        <p class="small" style="margin:0"><span class="vi">Mỗi tài khoản một Durable Object: các yêu cầu được xử lý tuần tự, nên đếm tần suất không bị race condition.</span><span class="en">One Durable Object per account: requests are handled one at a time, so rate counting has no race condition.</span><sup class="r">[2][17]</sup></p>
+      </div>
+    </div>
+    <div class="stack">
+      <span class="label c rise" style="--i:4;margin:0"><span class="vi">Khi một thành phần gặp sự cố</span><span class="en">When a component fails</span></span>
+      <table class="tbl sm stagger">
+        <thead><tr><th style="width:34%"><span class="vi">Sự cố</span><span class="en">Failure</span></th><th><span class="vi">Hệ thống làm gì</span><span class="en">What the system does</span></th><th style="width:20%"><span class="vi">Ví thấy</span><span class="en">Wallet sees</span></th></tr></thead>
+        <tbody>
+          <tr style="--i:5"><td><span class="vi">DO lỗi hoặc quá <code>DO_TIMEOUT_MS</code> = 2000</span><span class="en">DO error or over <code>DO_TIMEOUT_MS</code> = 2000</span></td><td><span class="vi"><b>Fail-open:</b> cho giao dịch đi tiếp; stream và batch vẫn xét lại sau.</span><span class="en"><b>Fail-open:</b> let the transfer through; stream and batch still re-check it.</span></td><td><span class="dec muted">degraded</span></td></tr>
+          <tr style="--i:6"><td><span class="vi">Gửi Queue lỗi</span><span class="en">Queue send fails</span></td><td><span class="vi">Ghi thẳng giao dịch và cảnh báo edge vào D1 <b>rồi mới</b> trả lời.</span><span class="en">Write the transfer and edge alerts to D1 <b>before</b> answering.</span></td><td><code>via = direct</code></td></tr>
+          <tr style="--i:7"><td><span class="vi">Cả Queue lẫn D1 lỗi</span><span class="en">Both queue and D1 fail</span></td><td><span class="vi">Không giả vờ thành công.</span><span class="en">Never pretend it worked.</span></td><td><span class="dec block">HTTP 503</span></td></tr>
+          <tr style="--i:8"><td><span class="vi">Consumer ném lỗi</span><span class="en">Consumer throws</span></td><td><span class="vi">Queue thử lại (tối đa 5 lần); khoá duy nhất chặn ghi trùng.</span><span class="en">The queue retries (up to 5); unique keys stop duplicate writes.</span></td><td>—</td></tr>
+        </tbody>
+      </table>
+      <div class="callout rise" style="--i:9;--ch:var(--warn)">
+        <span class="vi"><b>Đánh đổi có chủ đích:</b> fail-open giữ cho ví vẫn chạy khi DO gặp sự cố, đổi lại vài giây không có quyết định inline. Hệ thống thật có thể chọn fail-closed cho giao dịch giá trị lớn.</span>
+        <span class="en"><b>A deliberate trade-off:</b> fail-open keeps the wallet working when the DO fails, at the price of a few seconds with no inline decision. A real system might fail closed for large amounts.</span>
+      </div>
+    </div>
+  </div>
+  <p class="src">worker/src/edge/ingest.js · worker/src/durable/core.js · CONTRACTS.md §3, §6</p>
+  <aside class="notes">
+    <p class="vi">Có hai kiểu trùng cần chặn ở hai chỗ khác nhau. Ví gửi lại một mã còn trong bộ nhớ của Durable Object thì edge trả kết quả cũ và bỏ qua Queue. Còn khi chính Queue giao lại một lô — vì Queue chỉ đảm bảo giao ít nhất một lần — thì khoá duy nhất trong D1 chặn ghi trùng. Bên phải là cách xử lý sự cố: DO lỗi thì fail-open, ghi degraded; Queue lỗi thì ghi thẳng D1; cả hai lỗi thì trả 503. Vì vậy phản hồi thành công và đánh giá rủi ro thành công là hai chỉ số phải theo dõi riêng.</p>
+    <p class="en">There are two kinds of duplicate, guarded in two different places. If the wallet resends an ID the Durable Object still remembers, the edge returns the earlier result and skips the queue. If the queue itself redelivers a batch — it only guarantees at-least-once — unique keys in D1 stop duplicate writes. On the right, failure handling: DO failure fails open and records degraded; a queue failure writes D1 directly; if both fail we return 503. So a successful response and a successful risk check are two separate things to monitor.</p>
+  </aside>
+</section>
+
+<!-- 2.6 STREAM & BATCH -->
+<section class="slide" data-ch="2" data-sec="2.6" id="windows">
+  <h2><span class="vi">Stream nhanh, batch chậm — <em>vì lô, cửa sổ và watermark</em></span><span class="en">Stream is quick, batch is slow — <em>batches, windows and a watermark</em></span></h2>
+  <div class="s-body g-7-5">
+    <div class="card rise fig" style="--i:0;padding:14px 16px 10px">
+      <span class="label" style="--ch:var(--batch)"><span class="vi">Cửa sổ batch · cron mỗi 5 phút</span><span class="en">Batch windows · cron every 5 minutes</span></span>
+      <svg viewBox="0 0 660 300" role="img" aria-label="Batch windows: each cron run scans transfers received between the previous window end and its start time minus a 10-second watermark, while reading 24 hours of earlier history to rebuild state">
+        <!-- time axis -->
+        <line x1="20" y1="226" x2="650" y2="226" class="axis"/>
+        <g class="mono tm" font-size="11.5" text-anchor="middle"><text x="80" y="246">10:00</text><text x="270" y="246">10:05</text><text x="460" y="246">10:10</text><text x="640" y="246">10:15</text></g>
+        <g style="stroke:var(--batch)" stroke-width="2"><line x1="80" y1="216" x2="80" y2="236"/><line x1="270" y1="216" x2="270" y2="236"/><line x1="460" y1="216" x2="460" y2="236"/><line x1="640" y1="216" x2="640" y2="236"/></g>
+        <!-- windows -->
+        <rect x="74" y="150" width="190" height="34" rx="6" class="box-batch"/>
+        <text x="169" y="172" text-anchor="middle" font-size="12.5" font-weight="700"><tspan class="vi">cửa sổ lần chạy 10:05</tspan><tspan class="en">window of the 10:05 run</tspan></text>
+        <rect x="264" y="150" width="190" height="34" rx="6" class="box-batch" style="fill-opacity:.6"/>
+        <text x="359" y="172" text-anchor="middle" font-size="12.5" font-weight="700"><tspan class="vi">cửa sổ lần chạy 10:10</tspan><tspan class="en">window of the 10:10 run</tspan></text>
+        <!-- watermark gap -->
+        <rect x="454" y="150" width="6" height="34" style="fill:var(--bad)"/>
+        <path d="M457 146 V112" class="ln-bad" marker-end="url(#ah-bad)"/>
+        <text x="468" y="110" font-size="12" class="tb">watermark −10 s</text>
+        <text x="468" y="126" font-size="11.5" class="tm"><tspan class="vi">chờ sự kiện còn trong Queue</tspan><tspan class="en">waits for events still queued</tspan></text>
+        <!-- history lookback -->
+        <line x1="20" y1="72" x2="454" y2="72" class="ln" stroke-width="6" stroke-linecap="round" style="stroke:color-mix(in srgb, var(--batch) 35%, transparent)"/>
+        <text x="24" y="60" font-size="12" class="t2"><tspan class="vi">đọc lịch sử 24 giờ trước cửa sổ để dựng trạng thái — chỉ phát cảnh báo cho giao dịch trong cửa sổ</tspan><tspan class="en">read 24 h of earlier history to rebuild state — alerts only for transfers inside the window</tspan></text>
+        <!-- a transfer arriving just after a scan -->
+        <circle cx="278" cy="204" r="6" class="f-edge"/>
+        <path d="M286 204 C 340 196 410 196 452 214" class="ln dash" marker-end="url(#ah)"/>
+        <text x="270" y="274" font-size="12" class="t2"><tspan class="vi">đến ngay sau lần quét → chờ gần trọn một chu kỳ</tspan><tspan class="en">arrives just after a scan → waits almost a full cycle</tspan></text>
+        <text x="20" y="30" font-size="12" class="tm"><tspan class="vi">Cron trễ? Cửa sổ sau nối từ MAX(window_end) nên không hở.</tspan><tspan class="en">Cron late? The next window starts at MAX(window_end), so there is no gap.</tspan></text>
+      </svg>
+    </div>
+    <div class="stack">
+      <div class="card rise" style="--i:1;--ch:var(--stream)">
+        <span class="tier t-stream">Stream</span>
+        <ul class="ul small mt-s">
+          <li><span class="vi">Queue gom lô: tối đa <b>20 sự kiện hoặc 1 giây</b> rồi mới gọi consumer.</span><span class="en">The queue batches: up to <b>20 events or 1 second</b> before calling the consumer.</span><sup class="r">[1]</sup></li>
+          <li><span class="vi">Trung vị <b>1,58 s</b>, p95 5,52 s — đánh đổi độ trễ lấy hiệu quả ghi.</span><span class="en">Median <b>1.58 s</b>, p95 5.52 s — latency traded for write efficiency.</span></li>
+        </ul>
+      </div>
+      <div class="card rise" style="--i:2;--ch:var(--batch)">
+        <span class="tier t-batch">Batch</span>
+        <ul class="ul small mt-s">
+          <li><span class="vi">Trung vị <b>3,74 phút</b>, p95 6,70 phút.</span><span class="en">Median <b>3.74 min</b>, p95 6.70 min.</span></li>
+          <li><span class="vi">Theo từng seed: 5,96 · 3,80 · 2,15 phút — phụ thuộc pha giữa giao dịch và lịch cron.</span><span class="en">Per seed: 5.96 · 3.80 · 2.15 min — it depends on the phase between transfers and the cron schedule.</span></li>
+          <li><span class="vi">Đổi lại: một lớp đối soát độc lập với đường nóng.</span><span class="en">In return: a reconciliation layer independent of the hot path.</span></li>
+        </ul>
+      </div>
+    </div>
+  </div>
+  <p class="src">worker/src/batch/run.js · CONTRACTS.md §6 · wrangler.toml (max_batch_size = 20, max_batch_timeout = 1) · [1] [4]</p>
+  <aside class="notes">
+    <p class="vi">Độ trễ của stream chủ yếu đến từ việc Queue gom lô: đợi đủ 20 sự kiện hoặc 1 giây. Batch thì phụ thuộc lịch cron: mỗi lần chạy quét cửa sổ từ điểm kết thúc lần trước tới thời điểm bắt đầu trừ 10 giây — watermark này để chờ các sự kiện còn nằm trong Queue. Để dựng trạng thái, batch đọc thêm 24 giờ lịch sử nhưng chỉ phát cảnh báo cho giao dịch trong cửa sổ. Một giao dịch đến ngay sau lần quét sẽ chờ gần năm phút; vì vậy TTD batch dao động mạnh giữa các seed.</p>
+    <p class="en">Stream latency comes mostly from queue batching: wait for 20 events or 1 second. Batch depends on the cron schedule: each run scans from the previous window end up to its start time minus 10 seconds — the watermark waits for events still in the queue. To rebuild state it reads 24 more hours of history, but only alerts on transfers inside the window. A transfer that lands just after a scan waits almost five minutes, which is why batch TTD varies so much between seeds.</p>
+  </aside>
+</section>
+
+<!-- 2.7 ML MODEL -->
+<section class="slide" data-ch="2" data-sec="2.7" id="model">
+  <h2><span class="vi">Hồi quy logistic: <em>6 đặc trưng, 1 ngưỡng</em></span><span class="en">Logistic regression: <em>6 features, one threshold</em></span></h2>
+  <div class="s-body g-5-7">
+    <div class="stack">
+      <table class="tbl sm stagger">
+        <thead><tr><th style="width:36%"><span class="vi">Nhóm</span><span class="en">Group</span></th><th><span class="vi">Đặc trưng (tính trên lịch sử trước giao dịch)</span><span class="en">Features (from history before the transfer)</span></th></tr></thead>
+        <tbody>
+          <tr style="--i:0"><td><span class="vi">Quy mô</span><span class="en">Size</span></td><td><code>log_amount</code> · <code>amount_ratio</code> <span class="vi">(÷ trung vị)</span><span class="en">(÷ median)</span></td></tr>
+          <tr style="--i:1"><td><span class="vi">Nhịp</span><span class="en">Rhythm</span></td><td><code>count_60s</code> · <code>log_gap</code> <span class="vi">(tới giao dịch trước)</span><span class="en">(since previous)</span></td></tr>
+          <tr style="--i:2"><td><span class="vi">Bối cảnh</span><span class="en">Context</span></td><td><code>is_new_device</code> · <code>log_tx_count</code></td></tr>
+        </tbody>
+      </table>
+      <div class="card rise" style="--i:3;--ch:var(--ml)">
+        <span class="label c"><span class="vi">Điểm và ngưỡng</span><span class="en">Score and threshold</span></span>
+        <p class="mono small" style="margin:0 0 8px;color:var(--ink)">score = σ(b + Σ w<sub>i</sub> · z<sub>i</sub>)</p>
+        <ul class="ul small">
+          <li><span class="vi">z-score theo trung bình / độ lệch chuẩn của tập học; JS thuần, không thư viện.</span><span class="en">z-scored with the training mean / std; plain JS, no libraries.</span></li>
+          <li><span class="vi">Ngưỡng <b>0,2558</b>: nhỏ nhất đạt precision ≥ 0,8 trên phần “test”.</span><span class="en">Threshold <b>0.2558</b>: the smallest reaching precision ≥ 0.8 on the “test” split.</span></li>
+          <li><span class="vi">Học trên seed 1000; đánh giá trên seed 42, 43, 44.</span><span class="en">Trained on seed 1000; evaluated on seeds 42, 43, 44.</span></li>
+        </ul>
+      </div>
+    </div>
+    <div class="card rise fig" style="--i:4;--ch:var(--ml)">
+      <span class="label c"><span class="vi">Vì sao cần mô hình: kịch bản “thử thẻ” (card_testing)</span><span class="en">Why a model: the “card testing” pattern</span></span>
+      <svg viewBox="0 0 620 300" role="img" aria-label="Card testing: four small transfers within about 40 seconds, then a fifth at 3.4 to 3.9 times the median around second 44 to 49 — below the 5x spike threshold and not more than 5 transfers per minute, so the fixed rules miss it while the model score crosses its threshold">
+        <line x1="60" y1="230" x2="600" y2="230" class="axis"/>
+        <g class="mono tm" font-size="11.5" text-anchor="middle"><text x="60" y="250">0 s</text><text x="195" y="250">15 s</text><text x="330" y="250">30 s</text><text x="465" y="250">45 s</text><text x="600" y="250">60 s</text></g>
+        <!-- thresholds -->
+        <line x1="60" y1="200" x2="600" y2="200" class="ln dash"/>
+        <text x="604" y="204" font-size="11.5" class="tm"><tspan class="vi">1×</tspan><tspan class="en">1×</tspan></text>
+        <line x1="60" y1="80" x2="600" y2="80" class="ln-bad dash"/>
+        <text x="66" y="72" font-size="12" class="tb"><tspan class="vi">ngưỡng amount_spike: 5 × trung vị</tspan><tspan class="en">amount_spike threshold: 5 × median</tspan></text>
+        <!-- bars: amount in multiples of the median (30 px per ×) -->
+        <rect x="53" y="219.5" width="14" height="10.5" rx="3" class="f-ml"/>
+        <rect x="143" y="219.5" width="14" height="10.5" rx="3" class="f-ml"/>
+        <rect x="242" y="219.5" width="14" height="10.5" rx="3" class="f-ml"/>
+        <rect x="368" y="219.5" width="14" height="10.5" rx="3" class="f-ml"/>
+        <rect x="467" y="122" width="16" height="108" rx="3" class="f-ml"/>
+        <g class="mono t2" font-size="11.5" text-anchor="middle"><text x="60" y="212">1</text><text x="150" y="212">2</text><text x="249" y="212">3</text><text x="375" y="212">4</text></g>
+        <text x="475" y="114" text-anchor="middle" font-size="12.5" font-weight="700"><tspan class="vi">#5 · 3,4–3,9×</tspan><tspan class="en">#5 · 3.4–3.9×</tspan></text>
+        <text x="200" y="188" text-anchor="middle" font-size="12" class="t2"><tspan class="vi">4 khoản nhỏ · 0,25–0,45 × trung vị</tspan><tspan class="en">4 small · 0.25–0.45 × median</tspan></text>
+        <!-- verdicts -->
+        <g font-size="12.5">
+          <text x="60" y="276" class="t2"><tspan class="vi">velocity: 5 giao dịch / 60 s — không vượt 5 ✕</tspan><tspan class="en">velocity: 5 transfers / 60 s — not above 5 ✕</tspan></text>
+          <text x="60" y="296" class="t2"><tspan class="vi">amount_spike: &lt; 5× ✕ · new_device: thiết bị quen ✕</tspan><tspan class="en">amount_spike: &lt; 5× ✕ · new_device: known device ✕</tspan></text>
+        </g>
+        <rect x="496" y="132" width="118" height="44" rx="8" class="box" style="stroke:var(--ml)"/>
+        <text x="555" y="150" text-anchor="middle" font-size="12" class="mono" font-weight="700">ml_score ≥</text>
+        <text x="555" y="167" text-anchor="middle" font-size="12" class="mono" font-weight="700"><tspan class="vi">0,2558 → FLAG</tspan><tspan class="en">0.2558 → FLAG</tspan></text>
+      </svg>
+      <p class="tiny muted" style="margin:4px 0 0"><span class="vi">Mỗi dấu hiệu đều dưới ngưỡng luật, nhưng tổ hợp tỷ lệ số tiền, khoảng cách và mật độ đẩy điểm qua ngưỡng.</span><span class="en">Each sign is below its rule threshold, but the mix of amount ratio, gap and density pushes the score over.</span></p>
+    </div>
+  </div>
+  <p class="src">ml/train.js · worker/src/shared/features.js · worker/src/shared/model/model.json · simulator/scenarios/card_testing.js</p>
+  <aside class="notes">
+    <p class="vi">Luật mô tả những bất thường giải thích được bằng một ngưỡng. Hồi quy logistic cho phép nhiều dấu hiệu vừa phải cùng cộng điểm. Sáu đặc trưng thuộc ba nhóm: quy mô, nhịp và bối cảnh tài khoản, đều tính trên lịch sử trước giao dịch. Ví dụ thử thẻ: bốn khoản nhỏ rồi một khoản gấp 3,4–3,9 lần trung vị. Mỗi luật đều không kích hoạt, nhưng mô hình vượt ngưỡng 0,2558. Lưu ý: ngưỡng được chọn trên phần dữ liệu gọi là test, nên cần một tập độc lập nữa để ước lượng hiệu quả ngoài mẫu.</p>
+    <p class="en">Rules describe anomalies a single threshold can explain. Logistic regression lets several moderate signs add up. Six features in three groups — size, rhythm and account context — all computed from history before the transfer. The card-testing example: four small payments, then one at 3.4–3.9× the median. No rule fires, but the model crosses 0.2558. Caveat: the threshold was picked on the split called “test”, so an independent set is still needed to estimate out-of-sample performance.</p>
+  </aside>
+</section>
+
+<!-- 2.8 SYNTHETIC DATA -->
+<section class="slide" data-ch="2" data-sec="2.8" id="data">
+  <h2><span class="vi">Dữ liệu mô phỏng có nhãn: <em>4 kiểu gian lận, 3 cái bẫy</em></span><span class="en">Labelled synthetic data: <em>4 fraud patterns, 3 traps</em></span></h2>
+  <div class="s-body g2">
+    <div class="card rise" style="--i:0;--ch:var(--bad)">
+      <span class="label c"><span class="vi">Gian lận · nhãn fraud</span><span class="en">Fraud · labelled fraud</span></span>
+      <table class="tbl sm">
+        <tbody>
+          <tr><td><code>velocity_burst</code></td><td><span class="vi">8 giao dịch trong 30 s tới người lạ, thiết bị quen</span><span class="en">8 transfers in 30 s to strangers, known device</span></td></tr>
+          <tr><td><code>amount_spike</code></td><td><span class="vi">1 giao dịch 10–30 × trung vị (≥ 2 triệu) tới người lạ</span><span class="en">1 transfer at 10–30 × median (≥ 2M VND) to a stranger</span></td></tr>
+          <tr><td><code>account_takeover</code></td><td><span class="vi">Thiết bị mới + 3–5 giao dịch 5–15 × trung vị trong 2 phút</span><span class="en">New device + 3–5 transfers at 5–15 × median within 2 min</span></td></tr>
+          <tr><td><code>card_testing</code></td><td><span class="vi">4 khoản nhỏ rồi 1 khoản 3–4 × trung vị — dành cho ML</span><span class="en">4 small then 1 at 3–4 × median — aimed at the model</span></td></tr>
+        </tbody>
+      </table>
+    </div>
+    <div class="card rise" style="--i:1;--ch:var(--warn)">
+      <span class="label c"><span class="vi">Bẫy · nhãn normal — để đo báo nhầm</span><span class="en">Traps · labelled normal — to measure false alarms</span></span>
+      <table class="tbl sm">
+        <tbody>
+          <tr><td><span class="vi">Đổi điện thoại</span><span class="en">Phone change</span></td><td><span class="vi">Thiết bị mới, số tiền thường, người nhận quen → thử <code>new_device</code></span><span class="en">New device, usual amount, known payee → tests <code>new_device</code></span></td></tr>
+          <tr><td><span class="vi">Mua lớn hợp lệ</span><span class="en">Big purchase</span></td><td><span class="vi">1 giao dịch 6–8 × trung vị, thiết bị và người nhận quen → thử <code>amount_spike</code></span><span class="en">1 transfer at 6–8 × median, known device and payee → tests <code>amount_spike</code></span></td></tr>
+          <tr><td><span class="vi">Chia tiền nhóm</span><span class="en">Group split</span></td><td><span class="vi">6 khoản nhỏ trong 50 s tới 6 người quen → thử <code>velocity</code></span><span class="en">6 small transfers in 50 s to 6 friends → tests <code>velocity</code></span></td></tr>
+        </tbody>
+      </table>
+    </div>
+    <div class="g4" style="grid-column:1 / -1">
+      <div class="card tight rise kpi xs" style="--i:2"><div class="v">3 seed</div><div class="l" style="margin-top:6px">42 · 43 · 44 <span class="vi">(đánh giá)</span><span class="en">(evaluation)</span></div></div>
+      <div class="card tight rise kpi xs" style="--i:3"><div class="v">Poisson</div><div class="l" style="margin-top:6px"><span class="vi">luồng đến; hồ sơ số tiền lognormal</span><span class="en">arrivals; lognormal amount profiles</span></div></div>
+      <div class="card tight rise kpi xs" style="--i:4"><div class="v">truth.jsonl</div><div class="l" style="margin-top:6px"><span class="vi">nhãn <b>không bao giờ</b> gửi lên Worker</span><span class="en">labels are <b>never</b> sent to the Worker</span></div></div>
+      <div class="card tight rise kpi xs" style="--i:5"><div class="v">warmup</div><div class="l" style="margin-top:6px"><span class="vi">giao dịch khởi tạo lịch sử bị loại khỏi so sánh</span><span class="en">history-building transfers are excluded</span></div></div>
+    </div>
+  </div>
+  <p class="src">simulator/scenarios/*.js · simulator/lib/rng.js · CONTRACTS.md §9</p>
+  <aside class="notes">
+    <p class="vi">Không có dữ liệu ngân hàng thật, nên nhóm viết bộ giả lập có nhãn. Bốn kiểu gian lận, mỗi kiểu nhắm vào một tín hiệu; riêng thử thẻ được thiết kế để ba luật bỏ sót. Ba kiểu bẫy mang nhãn bình thường nhưng trông giống gian lận — mỗi bẫy thử một luật — để đo báo nhầm. Mọi thứ có seed nên chạy lại ra đúng dữ liệu; nhãn chỉ nằm ở phía đánh giá, không bao giờ gửi lên Worker.</p>
+    <p class="en">There is no real bank data, so the team wrote a labelled simulator. Four fraud patterns, each aimed at one signal; card testing is designed so the three rules miss it. Three traps are labelled normal but look like fraud — each one tests one rule — to measure false alarms. Everything is seeded, so a rerun gives the same data; labels live only on the evaluation side and are never sent to the Worker.</p>
+  </aside>
+</section>
+
+<!-- =====================================================
+     CHAPTER 3 — WHAT DID WE FIND?
+     ===================================================== -->
+<section class="slide divider" data-ch="3" id="ch3" data-toc-vi="03 — Kết quả ra sao?" data-toc-en="03 — What did we find?">
+  <div class="stream"><i style="--d:0"></i><i style="--d:1.1"></i><i style="--d:2.2"></i></div>
+  <div class="big">03</div>
+  <div class="d-kicker"><span class="vi">Câu hỏi 3</span><span class="en">Question 3</span></div>
+  <h2><span class="vi">Kết quả ra sao?</span><span class="en">What did we find?</span></h2>
+  <p class="lede"><span class="vi">Mọi con số dưới đây sinh tự động từ script đo đạc trong <code>results/</code> — không gõ tay.</span><span class="en">Every number below is generated by the measurement scripts in <code>results/</code> — none are typed by hand.</span></p>
+  <ol>
+    <li><b>3.1</b><span class="vi">Thiết lập thực nghiệm</span><span class="en">Experimental setup</span></li>
+    <li><b>3.2</b><span class="vi">RQ1 · Thời gian phát hiện</span><span class="en">RQ1 · Time to detect</span></li>
+    <li><b>3.3</b><span class="vi">RQ4 · Độ chính xác theo giao dịch và theo vụ</span><span class="en">RQ4 · Accuracy per transfer and per case</span></li>
+    <li><b>3.4</b><span class="vi">RQ4 · Từng tín hiệu và mô hình ML</span><span class="en">RQ4 · Each signal and the ML model</span></li>
+    <li><b>3.5</b><span class="vi">RQ2 · Chi phí kiểm tra inline</span><span class="en">RQ2 · The cost of the inline check</span></li>
+    <li><b>3.6</b><span class="vi">RQ3 · Trạng thái tại biên vs tập trung</span><span class="en">RQ3 · State at the edge vs centralised</span></li>
+    <li><b>3.7</b><span class="vi">RQ5 · Tiêm lỗi</span><span class="en">RQ5 · Fault injection</span></li>
+  </ol>
+</section>
+
+<!-- 3.1 SETUP -->
+<section class="slide" data-ch="3" data-sec="3.1" id="setup">
+  <h2><span class="vi">Thiết lập thực nghiệm</span><span class="en">Experimental setup</span></h2>
+  <div class="s-body">
+    <div class="g4">
+      <div class="card rise kpi sm" style="--i:0"><div class="v">975</div><div class="l"><span class="vi">giao dịch đem so sánh: 111 gian lận, 864 bình thường</span><span class="en">transfers compared: 111 fraud, 864 normal</span></div></div>
+      <div class="card rise kpi sm" style="--i:1"><div class="v">27</div><div class="l"><span class="vi">vụ gian lận (một vụ gồm nhiều giao dịch)</span><span class="en">fraud cases (a case spans several transfers)</span></div></div>
+      <div class="card rise kpi sm" style="--i:2"><div class="v">3 seed</div><div class="l"><span class="vi">42 · 43 · 44 trên bản deploy Cloudflare, ngày 06/12/2026</span><span class="en">42 · 43 · 44 on the Cloudflare deploy, 6 Dec 2026</span></div></div>
+      <div class="card rise kpi sm" style="--i:3"><div class="v">44/44</div><div class="l"><span class="vi">unit test đạt: luật, đầu vào, DO, ML, nhất quán 3 tầng</span><span class="en">unit tests pass: rules, input, DO, ML, 3-tier consistency</span></div></div>
+    </div>
+    <table class="tbl sm stagger mt">
+      <thead><tr><th style="width:24%"><span class="vi">Thí nghiệm</span><span class="en">Experiment</span></th><th style="width:20%"><span class="vi">Chạy ở đâu</span><span class="en">Where</span></th><th><span class="vi">Tải</span><span class="en">Load</span></th><th style="width:16%">RQ</th></tr></thead>
+      <tbody>
+        <tr style="--i:4"><td><span class="vi">So sánh 3 tầng</span><span class="en">Three-tier comparison</span></td><td><span class="vi">Bản deploy · cron 5 phút</span><span class="en">Deploy · 5-min cron</span></td><td><span class="vi">Kịch bản <code>mixed</code> × 3 seed; loại 720 giao dịch khởi tạo, 0 giao dịch <code>direct</code></span><span class="en"><code>mixed</code> scenario × 3 seeds; 720 warm-up and 0 <code>direct</code> transfers excluded</span></td><td>RQ1 · RQ4</td></tr>
+        <tr style="--i:5"><td><span class="vi">Chi phí inline</span><span class="en">Inline cost</span></td><td><span class="vi">Bản deploy</span><span class="en">Deploy</span></td><td><span class="vi">300 yêu cầu xen kẽ bật/tắt trên 30 tài khoản ấm + 30 tài khoản mới</span><span class="en">300 interleaved on/off requests on 30 warm accounts + 30 new accounts</span></td><td>RQ2</td></tr>
+        <tr style="--i:6"><td><span class="vi">Đồng thời</span><span class="en">Concurrency</span></td><td><span class="vi">Bản deploy</span><span class="en">Deploy</span></td><td><span class="vi">20 yêu cầu song song trên một tài khoản, gửi lại 5 mã cũ</span><span class="en">20 parallel requests on one account, then 5 resent IDs</span></td><td>RQ2</td></tr>
+        <tr style="--i:7"><td>Globalping</td><td><span class="vi">6 vùng thật</span><span class="en">6 real regions</span></td><td><span class="vi">6 vùng × 4 vòng × 2 site × 4 probe = 192 lượt, ghép cặp cùng probe</span><span class="en">6 regions × 4 rounds × 2 sites × 4 probes = 192, paired on the same probe</span><sup class="r">[8]</sup></td><td>RQ3</td></tr>
+        <tr style="--i:8"><td><span class="vi">Tương đương baseline</span><span class="en">Baseline equivalence</span></td><td>Node · local</td><td><span class="vi">543 giao dịch tuần tự qua máy chủ Node tập trung và Worker</span><span class="en">543 sequential transfers through a central Node server and the Worker</span></td><td>RQ3</td></tr>
+        <tr style="--i:9"><td><span class="vi">Tiêm lỗi</span><span class="en">Fault injection</span></td><td><code>wrangler dev</code></td><td><span class="vi">4 cấu hình lỗi, mỗi cấu hình 40 tài khoản × 120 s</span><span class="en">4 fault settings, each 40 accounts × 120 s</span></td><td>RQ5</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <p class="src"><span class="vi">CI 95%: bootstrap 1 000 lần, seed cố định 20261206, trên mẫu gộp 3 seed · results/README.md</span><span class="en">95% CI: 1,000-sample bootstrap, fixed seed 20261206, on the pooled 3-seed sample · results/README.md</span></p>
+  <aside class="notes">
+    <p class="vi">Thí nghiệm chính chạy ba seed trên bản deploy Cloudflare thật, cron 5 phút. Sau khi loại giao dịch khởi tạo lịch sử còn 975 giao dịch, gồm 111 giao dịch gian lận thuộc 27 vụ. Các thí nghiệm phụ đo chi phí inline, tính đồng thời, độ trễ đa vùng qua Globalping, tính tương đương với máy chủ tập trung, và chịu lỗi. Khoảng tin cậy tính bằng bootstrap.</p>
+    <p class="en">The main experiment ran three seeds on the real Cloudflare deploy with a 5-minute cron. After removing warm-up transfers, 975 remain, including 111 fraudulent transfers in 27 cases. Side experiments measure inline cost, concurrency, multi-region latency via Globalping, equivalence with a central server, and fault tolerance. Confidence intervals use the bootstrap.</p>
+  </aside>
+</section>
+
+<!-- 3.2 RQ1 TTD -->
+<section class="slide" data-ch="3" data-sec="3.2" id="ttd">
+  <h2><span class="vi">Edge phát hiện trong <em>13 ms</em> — stream 1,58 s, batch 3,74 phút</span><span class="en">The edge detects in <em>13 ms</em> — stream 1.58 s, batch 3.74 min</span></h2>
+  <div class="s-body g-7-5">
+    <div class="card rise fig" style="--i:0;padding:14px 18px 12px;align-self:start">
+      <span class="label c"><span class="vi">TTD theo giao dịch · thang log · gộp 3 seed</span><span class="en">Per-transfer TTD · log scale · 3 seeds pooled</span></span>
+      <svg viewBox="0 0 700 236" role="img" aria-label="Median time to detect per transfer on a log scale: edge 13 milliseconds, stream 1.58 seconds, batch 3.74 minutes; p95 41 ms, 5.52 s and 6.70 min">
+        <g class="grid"><line x1="110" y1="20" x2="110" y2="196"/><line x1="208.65" y1="20" x2="208.65" y2="196"/><line x1="307.3" y1="20" x2="307.3" y2="196"/><line x1="405.95" y1="20" x2="405.95" y2="196"/><line x1="504.6" y1="20" x2="504.6" y2="196"/><line x1="581.4" y1="20" x2="581.4" y2="196"/><line x1="680" y1="20" x2="680" y2="196"/></g>
+        <line x1="110" y1="196" x2="680" y2="196" class="axis"/>
+        <g class="mono tm" font-size="12" text-anchor="middle"><text x="110" y="216">1 ms</text><text x="208.65" y="216">10 ms</text><text x="307.3" y="216">100 ms</text><text x="405.95" y="216">1 s</text><text x="504.6" y="216">10 s</text><text x="581.4" y="216"><tspan class="vi">1 phút</tspan><tspan class="en">1 min</tspan></text><text x="680" y="216"><tspan class="vi">10 phút</tspan><tspan class="en">10 min</tspan></text></g>
+        <g class="mono" font-size="12.5" font-weight="700" letter-spacing=".6"><text x="0" y="55" class="t-edge-f">EDGE</text><text x="0" y="115" class="t-stream-f">STREAM</text><text x="0" y="175" class="t-batch-f">BATCH</text></g>
+        <g class="tip-host"><title>Edge · median 13 ms · CI 95% [12, 13] ms · p95 41 ms</title>
+          <path d="M110 39 H215.9 a4 4 0 0 1 4 4 V57 a4 4 0 0 1 -4 4 H110 Z" class="f-edge"/>
+          <line x1="216.5" y1="50" x2="219.9" y2="50" class="ci"/>
+          <circle cx="269.1" cy="50" r="6" class="p95 s-edge"/>
+          <text x="219.9" y="32" text-anchor="end" font-size="13" font-weight="700">13 ms</text></g>
+        <g class="tip-host"><title>Stream · median 1.58 s · CI 95% [1.54, 1.61] s · p95 5.52 s</title>
+          <path d="M110 99 H421.6 a4 4 0 0 1 4 4 V117 a4 4 0 0 1 -4 4 H110 Z" class="f-stream"/>
+          <line x1="424.4" y1="110" x2="426.4" y2="110" class="ci"/>
+          <circle cx="479.1" cy="110" r="6" class="p95 s-stream"/>
+          <text x="425.6" y="92" text-anchor="end" font-size="13" font-weight="700"><tspan class="vi">1,58 s</tspan><tspan class="en">1.58 s</tspan></text></g>
+        <g class="tip-host"><title>Batch · median 3.74 min · CI 95% [3.44, 4.02] min · p95 6.70 min</title>
+          <path d="M110 159 H633.9 a4 4 0 0 1 4 4 V177 a4 4 0 0 1 -4 4 H110 Z" class="f-batch"/>
+          <line x1="634.3" y1="170" x2="641" y2="170" class="ci" style="stroke:var(--ink)"/>
+          <line x1="634.3" y1="165" x2="634.3" y2="175" class="ci" style="stroke:var(--ink)"/><line x1="641" y1="165" x2="641" y2="175" class="ci" style="stroke:var(--ink)"/>
+          <circle cx="662.9" cy="170" r="6" class="p95 s-batch"/>
+          <text x="637.9" y="152" text-anchor="end" font-size="13" font-weight="700"><tspan class="vi">3,74 phút</tspan><tspan class="en">3.74 min</tspan></text></g>
+      </svg>
+      <div class="legend" style="margin-top:4px"><span><i style="--c:var(--ink-2)"></i><span class="vi">thanh = trung vị</span><span class="en">bar = median</span></span><span><i class="ring"></i>p95</span><span>⟝⟞ <span class="vi">CI 95% (bootstrap)</span><span class="en">95% CI (bootstrap)</span></span></div>
+    </div>
+    <div class="stack">
+      <table class="tbl sm stagger">
+        <thead><tr><th><span class="vi">Tầng</span><span class="en">Tier</span></th><th>TTD tx p95</th><th><span class="vi">TTD vụ p50</span><span class="en">Case TTD p50</span></th><th><span class="vi">TTD vụ p95</span><span class="en">Case TTD p95</span></th></tr></thead>
+        <tbody>
+          <tr style="--i:1"><td><span class="tier t-edge">Edge</span></td><td class="mono">41 ms</td><td class="mono">67 ms</td><td class="mono"><span class="vi">46,56 s</span><span class="en">46.56 s</span></td></tr>
+          <tr style="--i:2"><td><span class="tier t-stream">Stream</span></td><td class="mono"><span class="vi">5,52 s</span><span class="en">5.52 s</span></td><td class="mono"><span class="vi">1,77 s</span><span class="en">1.77 s</span></td><td class="mono"><span class="vi">47,65 s</span><span class="en">47.65 s</span></td></tr>
+          <tr style="--i:3"><td><span class="tier t-batch">Batch</span></td><td class="mono"><span class="vi">6,70 phút</span><span class="en">6.70 min</span></td><td class="mono"><span class="vi">3,92 phút</span><span class="en">3.92 min</span></td><td class="mono"><span class="vi">6,96 phút</span><span class="en">6.96 min</span></td></tr>
+        </tbody>
+      </table>
+      <div class="card hl rise kpi" style="--i:4;display:grid;grid-template-columns:120px 1fr;gap:14px;align-items:center;padding:12px 16px">
+        <div class="v" style="font-size:44px">~121×</div>
+        <div class="l" style="margin:0"><span class="vi">edge nhanh hơn stream theo giao dịch (1,58 s ÷ 13 ms)</span><span class="en">faster than stream per transfer (1.58 s ÷ 13 ms)</span></div>
+      </div>
+      <div class="callout rise small" style="--i:5">
+        <span class="vi"><b>Giao dịch ≠ vụ:</b> TTD vụ tính từ giao dịch <b>đầu tiên</b> của vụ. Luật tần suất cần tới giao dịch thứ 6 mới đủ bằng chứng, nên kiểm tra trong vài ms vẫn có thể đi kèm vài giây chờ cả vụ. Vụ bị bỏ sót không có mặt trong các phân phối này.</span>
+        <span class="en"><b>Transfer ≠ case:</b> case TTD starts at the case's <b>first</b> transfer. The rate rule needs the 6th transfer for enough evidence, so a check that takes milliseconds can still mean seconds per case. Missed cases do not appear in these distributions at all.</span>
+      </div>
+    </div>
+  </div>
+  <p class="src">results/metrics.md §1, §4 · results/charts/ttd.svg</p>
+  <aside class="notes">
+    <p class="vi">Đây là câu trả lời RQ1. Theo giao dịch, trung vị edge 13 ms, stream 1,58 giây, batch 3,74 phút — edge nhanh hơn stream khoảng 121 lần. Nhưng cần đọc kỹ hai chỉ số: TTD theo giao dịch đo từ lúc Worker nhận đúng giao dịch bị cảnh báo; TTD theo vụ đo từ giao dịch đầu tiên của vụ. Với kịch bản dồn dập, luật tần suất phải chờ tới giao dịch thứ sáu, nên p95 theo vụ ở edge vẫn là 46 giây. Và các thống kê này chỉ tính những cảnh báo đã phát sinh — vụ bị bỏ sót không có thời điểm phát hiện.</p>
+    <p class="en">This answers RQ1. Per transfer, the edge median is 13 ms, stream 1.58 s, batch 3.74 min — the edge is about 121 times faster than stream. But read the two metrics carefully: per-transfer TTD starts when the Worker receives the flagged transfer; per-case TTD starts at the case's first transfer. In a burst the rate rule must wait for the sixth transfer, so the edge's per-case p95 is still 46 seconds. And these statistics only cover alerts that fired — a missed case has no detection time.</p>
+  </aside>
+</section>
+
+<!-- 3.3 RQ4 ACCURACY -->
+<section class="slide" data-ch="3" data-sec="3.3" id="accuracy">
+  <h2><span class="vi">Bắt 26/27 vụ — nhưng <em>chưa tới một nửa</em> cảnh báo là gian lận</span><span class="en">26 of 27 cases caught — but <em>under half</em> the alerts are fraud</span></h2>
+  <div class="s-body g-6-4">
+    <div class="stack">
+      <span class="label c rise" style="--i:0;margin:0"><span class="vi">Ma trận nhầm lẫn ở tầng edge · 975 giao dịch</span><span class="en">Edge confusion matrix · 975 transfers</span></span>
+      <div class="cm rise" style="--i:1">
+        <div class="h"></div><div class="h"><span class="vi">Có cảnh báo</span><span class="en">Alerted</span></div><div class="h"><span class="vi">Không cảnh báo</span><span class="en">Not alerted</span></div><div class="h"><span class="vi">Tổng</span><span class="en">Total</span></div>
+        <div class="rh"><span class="vi">Gian lận</span><span class="en">Fraud</span></div>
+        <div class="cell tp"><b>64</b><span><span class="vi">bắt đúng</span><span class="en">true positives</span></span></div>
+        <div class="cell fn"><b>47</b><span><span class="vi">bỏ sót</span><span class="en">missed</span></span></div>
+        <div class="tot">111</div>
+        <div class="rh"><span class="vi">Bình thường</span><span class="en">Normal</span></div>
+        <div class="cell fp"><b>74</b><span><span class="vi">báo nhầm</span><span class="en">false alarms</span></span></div>
+        <div class="cell"><b>790</b><span><span class="vi">cho qua đúng</span><span class="en">correctly passed</span></span></div>
+        <div class="tot">864</div>
+        <div class="rh muted"><span class="vi">Tổng</span><span class="en">Total</span></div><div class="tot">138</div><div class="tot">837</div><div class="tot">975</div>
+      </div>
+      <div class="statline rise" style="--i:2">
+        <span>Precision = 64 / 138 = <b><span class="vi">46,4%</span><span class="en">46.4%</span></b></span>
+        <span>Recall = 64 / 111 = <b><span class="vi">57,7%</span><span class="en">57.7%</span></b></span>
+        <span><span class="vi">Recall theo vụ</span><span class="en">Case recall</span> = 26 / 27 = <b><span class="vi">96,3%</span><span class="en">96.3%</span></b></span>
+      </div>
+    </div>
+    <div class="stack">
+      <table class="tbl sm stagger">
+        <thead><tr><th><span class="vi">Tầng</span><span class="en">Tier</span></th><th>Precision</th><th>Recall</th><th>F1</th><th><span class="vi">Vụ</span><span class="en">Cases</span></th></tr></thead>
+        <tbody>
+          <tr style="--i:3"><td><span class="tier t-edge">Edge</span></td><td class="mono"><span class="vi">46,4%</span><span class="en">46.4%</span></td><td class="mono"><span class="vi">57,7%</span><span class="en">57.7%</span></td><td class="mono"><span class="vi">51,4%</span><span class="en">51.4%</span></td><td class="mono">26/27</td></tr>
+          <tr style="--i:4"><td><span class="tier t-stream">Stream</span></td><td class="mono"><span class="vi">46,7%</span><span class="en">46.7%</span></td><td class="mono"><span class="vi">57,7%</span><span class="en">57.7%</span></td><td class="mono"><span class="vi">51,6%</span><span class="en">51.6%</span></td><td class="mono">26/27</td></tr>
+          <tr style="--i:5"><td><span class="tier t-batch">Batch</span></td><td class="mono"><span class="vi">46,4%</span><span class="en">46.4%</span></td><td class="mono"><span class="vi">57,7%</span><span class="en">57.7%</span></td><td class="mono"><span class="vi">51,4%</span><span class="en">51.4%</span></td><td class="mono">26/27</td></tr>
+        </tbody>
+      </table>
+      <div class="callout rise" style="--i:6">
+        <span class="vi"><b>Ba tầng gần như trùng khớp</b> vì cùng <code>assess()</code>: khác nhau ở <b>thời điểm</b>, không ở chất lượng. Lệch nhỏ của stream do vài cặp giao dịch cách nhau vài ms được sắp lại thứ tự. Edge không có giao dịch <code>degraded</code> nào.</span>
+        <span class="en"><b>The tiers nearly coincide</b> because they share <code>assess()</code>: they differ in <b>timing</b>, not quality. Stream's small gap comes from a few transfers milliseconds apart being re-ordered. The edge had no <code>degraded</code> transfers.</span>
+      </div>
+      <div class="callout rise" style="--i:7;--ch:var(--warn)">
+        <span class="vi"><b>74 giao dịch bình thường bị cảnh báo</b> — là khối lượng người vận hành phải xem nếu mỗi cảnh báo đều chuyển cho họ.</span>
+        <span class="en"><b>74 normal transfers were flagged</b> — that is the operators' workload if every alert reaches them.</span>
+      </div>
+    </div>
+  </div>
+  <p class="src">results/metrics.md §1 · <span class="vi">gộp theo txId trước khi tính (một giao dịch có thể kích hoạt nhiều luật)</span><span class="en">alerts grouped by txId before counting (one transfer can fire several rules)</span> · [5]</p>
+  <aside class="notes">
+    <p class="vi">Đơn vị đếm làm thay đổi cách hiểu. Theo vụ, cả ba tầng bắt 26 trên 27 vụ vì chỉ cần một giao dịch bị bắt là cả vụ được tính. Theo giao dịch, recall chỉ 57,7% và precision 46,4%: trong 138 giao dịch bị cảnh báo chỉ 64 là gian lận, 74 là báo nhầm. Ba tầng cho kết quả gần như giống hệt, đúng như thiết kế — vị trí xử lý không làm thay đổi chất lượng cảnh báo.</p>
+    <p class="en">The unit of counting changes the story. Per case, all three tiers catch 26 of 27 because one caught transfer counts for the whole case. Per transfer, recall is only 57.7% and precision 46.4%: of 138 flagged transfers only 64 are fraud and 74 are false alarms. The three tiers are almost identical, by design — where the code runs does not change alert quality.</p>
+  </aside>
+</section>
+
+<!-- 3.4 RQ4 PER SIGNAL + ML -->
+<section class="slide" data-ch="3" data-sec="3.4" id="signals">
+  <h2><span class="vi">Mỗi tín hiệu đóng góp khác nhau — <em>ML bắt được thử thẻ</em></span><span class="en">Each signal contributes differently — <em>ML catches card testing</em></span></h2>
+  <div class="s-body g-7-5">
+    <div class="card rise fig" style="--i:0;padding:14px 18px 12px;align-self:start">
+      <span class="label c"><span class="vi">Cảnh báo theo tín hiệu ở edge · đúng và nhầm</span><span class="en">Edge alerts per signal · correct vs false</span></span>
+      <svg viewBox="0 0 640 226" role="img" aria-label="Alerts per signal at the edge: velocity 26 correct and 64 false, precision 28.9%; amount spike 33 and 6, 84.6%; new device 6 and 6, 50%; model score 38 and 10, 79.2%">
+        <g class="grid"><line x1="170" y1="8" x2="170" y2="196"/><line x1="280" y1="8" x2="280" y2="196"/><line x1="390" y1="8" x2="390" y2="196"/><line x1="500" y1="8" x2="500" y2="196"/></g>
+        <line x1="170" y1="196" x2="510" y2="196" class="axis"/>
+        <g class="mono tm" font-size="12" text-anchor="middle"><text x="170" y="214">0</text><text x="280" y="214">30</text><text x="390" y="214">60</text><text x="500" y="214">90</text></g>
+        <g font-size="13.5" font-weight="700">
+          <text x="0" y="31"><tspan class="vi">Tần suất cao</tspan><tspan class="en">High rate</tspan></text>
+          <text x="0" y="79"><tspan class="vi">Số tiền tăng vọt</tspan><tspan class="en">Amount spike</tspan></text>
+          <text x="0" y="127"><tspan class="vi">Thiết bị mới</tspan><tspan class="en">New device</tspan></text>
+          <text x="0" y="175"><tspan class="vi">Điểm mô hình</tspan><tspan class="en">Model score</tspan></text>
+        </g>
+        <g class="mono tm" font-size="11.5"><text x="0" y="46">velocity</text><text x="0" y="94">amount_spike</text><text x="0" y="142">new_device</text><text x="0" y="190">ml_score</text></g>
+        <g class="tip-host"><title>velocity · 26 correct, 64 false · precision 28.9%</title>
+          <rect x="170" y="18" width="95.3" height="24" class="fill-ch"/><rect x="267.3" y="18" width="232.7" height="24" rx="4" class="hatch"/>
+          <text x="512" y="35" font-size="13" font-weight="700"><tspan class="vi">28,9%</tspan><tspan class="en">28.9%</tspan> <tspan class="tm" font-weight="500" font-size="12">26 / 90</tspan></text></g>
+        <g class="tip-host"><title>amount_spike · 33 correct, 6 false · precision 84.6%</title>
+          <rect x="170" y="66" width="121" height="24" class="fill-ch"/><rect x="293" y="66" width="20" height="24" rx="4" class="hatch"/>
+          <text x="325" y="83" font-size="13" font-weight="700"><tspan class="vi">84,6%</tspan><tspan class="en">84.6%</tspan> <tspan class="tm" font-weight="500" font-size="12">33 / 39</tspan></text></g>
+        <g class="tip-host"><title>new_device · 6 correct, 6 false · precision 50.0%</title>
+          <rect x="170" y="114" width="22" height="24" class="fill-ch"/><rect x="194" y="114" width="20" height="24" rx="4" class="hatch"/>
+          <text x="226" y="131" font-size="13" font-weight="700"><tspan class="vi">50,0%</tspan><tspan class="en">50.0%</tspan> <tspan class="tm" font-weight="500" font-size="12">6 / 12</tspan></text></g>
+        <g class="tip-host"><title>ml_score · 38 correct, 10 false · precision 79.2%</title>
+          <rect x="170" y="162" width="139.3" height="24" class="fill-ch"/><rect x="311.3" y="162" width="34.7" height="24" rx="4" class="hatch"/>
+          <text x="358" y="179" font-size="13" font-weight="700"><tspan class="vi">79,2%</tspan><tspan class="en">79.2%</tspan> <tspan class="tm" font-weight="500" font-size="12">38 / 48</tspan></text></g>
+      </svg>
+      <div class="legend" style="margin-top:4px"><span><i></i><span class="vi">cảnh báo đúng</span><span class="en">correct alert</span></span><span><i class="hatch"></i><span class="vi">báo nhầm</span><span class="en">false alarm</span></span><span class="muted"><span class="vi">nhãn = precision · đúng / tổng</span><span class="en">label = precision · correct / total</span></span></div>
+    </div>
+    <div class="stack">
+      <div class="card hl rise" style="--i:1;--ch:var(--ml)">
+        <span class="label c"><span class="vi">Kịch bản thử thẻ (card_testing)</span><span class="en">Card-testing pattern</span></span>
+        <div style="display:flex;align-items:baseline;gap:12px"><span style="font:700 54px/1 var(--display);color:var(--ml)">5/6</span><span class="small ink2"><span class="vi">vụ <b>chỉ</b> <code>ml_score</code> bắt được — ba luật cố định đều bỏ sót, ở cả 3 tầng</span><span class="en">cases caught <b>only</b> by <code>ml_score</code> — all three fixed rules miss them, in every tier</span></span></div>
+      </div>
+      <div class="card rise" style="--i:2">
+        <ul class="ul small">
+          <li><span class="vi"><b>Tần suất</b> báo nhầm nhiều nhất: 64/90 — chia tiền nhóm cũng tạo chuỗi dồn dập.</span><span class="en"><b>Rate</b> has the most false alarms: 64/90 — a group bill split also looks like a burst.</span></li>
+          <li><span class="vi"><b>Tăng vọt</b> chính xác nhất (84,6%) nhưng chỉ nhận ra 33 giao dịch gian lận.</span><span class="en"><b>Spike</b> is the most precise (84.6%) but recognises only 33 fraudulent transfers.</span></li>
+          <li><span class="vi">Cộng số lần phát hiện của các luật sẽ đếm lặp giao dịch có nhiều tín hiệu.</span><span class="en">Summing per-rule detections double-counts transfers with several signals.</span></li>
+        </ul>
+      </div>
+      <div class="callout rise small" style="--i:3;--ch:var(--warn)">
+        <span class="vi"><b>Đọc thận trọng:</b> tập học (seed 1000) và tập đánh giá dùng chung bộ sinh dữ liệu đã hiệu chỉnh — đây là năng lực phân tách trong điều kiện có kiểm soát, chưa phải trên dữ liệu thật.</span>
+        <span class="en"><b>Read with care:</b> training (seed 1000) and evaluation share the same calibrated generator — this is separability under controlled conditions, not on real data.</span>
+      </div>
+    </div>
+  </div>
+  <p class="src">results/metrics.md §2, §3 · ml/train.js</p>
+  <aside class="notes">
+    <p class="vi">Tách theo từng tín hiệu ở edge: luật tần suất tạo nhiều báo nhầm nhất — 64 trên 90 — vì một nhóm bạn chia tiền cũng chuyển dồn dập. Luật tăng vọt chính xác nhất nhưng bắt được ít. Mô hình ML vừa có precision cao vừa bắt được nhiều. Đặc biệt, trong 6 vụ thử thẻ, mô hình bắt được 5 vụ mà cả ba luật đều bỏ sót. Nhưng phải nói rõ: dữ liệu học và đánh giá cùng một bộ sinh, nên kết quả này cần kiểm tra lại trên phân phối độc lập.</p>
+    <p class="en">Split by signal at the edge: the rate rule causes the most false alarms — 64 of 90 — because friends splitting a bill also send in bursts. The spike rule is the most precise but catches few. The ML model has both high precision and good coverage. In particular, of 6 card-testing cases the model catches 5 that all three rules miss. But be clear: training and evaluation share one generator, so this needs re-checking on an independent distribution.</p>
+  </aside>
+</section>
+
+<!-- 3.5 RQ2 INLINE COST -->
+<section class="slide" data-ch="3" data-sec="3.5" id="inline">
+  <h2><span class="vi">Kiểm tra inline thêm <em>~14 ms</em> — trừ lần đầu tiên</span><span class="en">The inline check adds <em>~14 ms</em> — except the first time</span></h2>
+  <div class="s-body g-7-5">
+    <div class="card rise fig" style="--i:0;padding:14px 18px 12px;align-self:start">
+      <span class="label c"><span class="vi">Độ trễ trung vị (ms) · bản deploy Cloudflare</span><span class="en">Median latency (ms) · Cloudflare deploy</span></span>
+      <svg viewBox="0 0 640 250" role="img" aria-label="Worker to Durable Object time: 13 ms warm, 306 ms for a new object. Client round trip: 172 ms with the check off, 186 ms with it on, 507 ms on a new account">
+        <g class="grid"><line x1="170" y1="12" x2="170" y2="214"/><line x1="277.5" y1="12" x2="277.5" y2="214"/><line x1="385" y1="12" x2="385" y2="214"/><line x1="492.5" y1="12" x2="492.5" y2="214"/><line x1="600" y1="12" x2="600" y2="214"/></g>
+        <line x1="170" y1="214" x2="600" y2="214" class="axis"/>
+        <g class="mono tm" font-size="12" text-anchor="middle"><text x="170" y="232">0</text><text x="277.5" y="232">200</text><text x="385" y="232">400</text><text x="492.5" y="232">600</text><text x="600" y="232">800 ms</text></g>
+        <g class="mono tm" font-size="11" font-weight="700" letter-spacing=".8"><text x="0" y="16"><tspan class="vi">WORKER → DO · SERVER-TIMING</tspan><tspan class="en">WORKER → DO · SERVER-TIMING</tspan></text><text x="0" y="112"><tspan class="vi">RTT PHÍA KHÁCH</tspan><tspan class="en">CLIENT ROUND TRIP</tspan></text></g>
+        <g font-size="12.5" class="t2">
+          <text x="0" y="45"><tspan class="vi">DO ấm</tspan><tspan class="en">Warm DO</tspan></text>
+          <text x="0" y="75"><tspan class="vi">DO mới (cold start)</tspan><tspan class="en">New DO (cold start)</tspan></text>
+          <text x="0" y="141"><tspan class="vi">Tắt kiểm tra · ấm</tspan><tspan class="en">Check off · warm</tspan></text>
+          <text x="0" y="171"><tspan class="vi">Bật kiểm tra · ấm</tspan><tspan class="en">Check on · warm</tspan></text>
+          <text x="0" y="201"><tspan class="vi">Bật · tài khoản mới</tspan><tspan class="en">On · new account</tspan></text>
+        </g>
+        <g class="tip-host"><title>Warm DO · median 13 ms [13, 14] · p95 18 ms · n = 150</title>
+          <rect x="170" y="32" width="7" height="18" rx="2" class="f-edge"/><circle cx="179.7" cy="41" r="5" class="p95 s-edge"/>
+          <text x="192" y="46" font-size="12.5" font-weight="700">13</text></g>
+        <g class="tip-host"><title>New DO · median 306 ms [294, 324] · p95 369 ms · n = 30</title>
+          <rect x="170" y="62" width="164.5" height="18" rx="3" style="fill:url(#hatch-edge)"/><line x1="328" y1="71" x2="344.2" y2="71" class="ci"/><circle cx="368.3" cy="71" r="5" class="p95 s-edge"/>
+          <text x="380" y="76" font-size="12.5" font-weight="700">306</text></g>
+        <g class="tip-host"><title>Check off, warm · median 172 ms [171, 173] · p95 253 ms · n = 150</title>
+          <rect x="170" y="128" width="92.5" height="18" rx="3" class="f-muted"/><circle cx="306" cy="137" r="5" class="p95" style="stroke:var(--muted)"/>
+          <text x="318" y="142" font-size="12.5" font-weight="700">172</text></g>
+        <g class="tip-host"><title>Check on, warm · median 186 ms [184, 187] · p95 260 ms · n = 150</title>
+          <rect x="170" y="158" width="100" height="18" rx="3" class="f-edge"/><circle cx="309.75" cy="167" r="5" class="p95 s-edge"/>
+          <text x="322" y="172" font-size="12.5" font-weight="700">186</text>
+          <text x="356" y="172" font-size="12" class="tg" font-weight="700">+14 ms</text></g>
+        <g class="tip-host"><title>Check on, new account · median 507 ms [492, 533] · p95 752 ms · n = 30</title>
+          <rect x="170" y="188" width="272.5" height="18" rx="3" style="fill:url(#hatch-edge)"/><line x1="434.5" y1="197" x2="456.5" y2="197" class="ci"/><circle cx="574.2" cy="197" r="5" class="p95 s-edge"/>
+          <text x="586" y="202" font-size="12.5" font-weight="700">507</text></g>
+      </svg>
+      <div class="legend" style="margin-top:4px"><span><i style="--c:var(--edge)"></i><span class="vi">ấm</span><span class="en">warm</span></span><span><i style="background:repeating-linear-gradient(135deg, var(--edge) 0 2px, transparent 2px 5px);border:1px solid var(--edge)"></i>cold start</span><span><i style="--c:var(--muted)"></i><span class="vi">không kiểm tra</span><span class="en">no check</span></span><span><i class="ring"></i>p95</span></div>
+    </div>
+    <div class="stack">
+      <div class="card rise" style="--i:1">
+        <span class="label c"><span class="vi">20 yêu cầu song song · một tài khoản</span><span class="en">20 parallel requests · one account</span></span>
+        <table class="tbl sm">
+          <tbody>
+            <tr><td><span class="vi">Đều trả HTTP 200</span><span class="en">All return HTTP 200</span></td><td class="mono">20/20</td><td><span class="ok-badge">PASS</span></td></tr>
+            <tr><td><span class="vi"><code>txCount</code> trong DO</span><span class="en"><code>txCount</code> in the DO</span></td><td class="mono">20</td><td><span class="ok-badge">PASS</span></td></tr>
+            <tr><td><span class="vi">Flag/block (giao dịch 6–20)</span><span class="en">Flag/block (transfers 6–20)</span></td><td class="mono">15/15</td><td><span class="ok-badge">PASS</span></td></tr>
+            <tr><td><span class="vi">Gửi lại 5 mã cũ → <code>duplicate</code></span><span class="en">5 resent IDs → <code>duplicate</code></span></td><td class="mono">5/5</td><td><span class="ok-badge">PASS</span></td></tr>
+            <tr><td><span class="vi"><code>txCount</code> giữ nguyên</span><span class="en"><code>txCount</code> unchanged</span></td><td class="mono">20</td><td><span class="ok-badge">PASS</span></td></tr>
+          </tbody>
+        </table>
+      </div>
+      <div class="callout rise small" style="--i:2">
+        <span class="vi"><b>Giao dịch đầu tiên khác các lần sau:</b> khởi tạo một SQLite Durable Object mới mất ~0,3 s. Vì vậy <code>DO_TIMEOUT_MS = 2000</code> — không cắt nhầm cold start mà vẫn fail-open khi DO treo.</span>
+        <span class="en"><b>The first transfer feels different:</b> creating a new SQLite Durable Object takes ~0.3 s. Hence <code>DO_TIMEOUT_MS = 2000</code> — cold starts are not cut off, yet a hung DO still fails open.</span>
+      </div>
+    </div>
+  </div>
+  <p class="src">results/inline.json · results/concurrency.md · results/metrics.md §5 · [2] [17]</p>
+  <aside class="notes">
+    <p class="vi">RQ2: cái giá của việc kiểm tra ngay trong yêu cầu. Với tài khoản đã có trạng thái, thời gian khứ hồi phía khách tăng từ 172 lên 186 ms — chênh 14 ms; riêng chặng Worker gọi Durable Object chỉ 13 ms. Nhưng tài khoản mới phải khởi tạo DO: khoảng 306 ms, và người dùng thấy khoảng nửa giây. Bên phải là phép thử đồng thời: 20 yêu cầu song song trên cùng một tài khoản được xử lý tuần tự, đếm đủ 20, không race condition; gửi lại 5 mã cũ đều nhận diện là trùng.</p>
+    <p class="en">RQ2: the price of checking inside the request. For accounts that already have state, the client round trip goes from 172 to 186 ms — a 14 ms difference; the Worker-to-DO hop alone is 13 ms. But a new account must create its DO: about 306 ms, and the user sees about half a second. On the right, the concurrency test: 20 parallel requests on one account are processed one at a time, all 20 counted, no race; 5 resent IDs are all recognised as duplicates.</p>
+  </aside>
+</section>
+
+<!-- 3.6 RQ3 EDGE VS CENTRAL -->
+<section class="slide" data-ch="3" data-sec="3.6" id="regions">
+  <h2><span class="vi">Trạng thái tại biên tiết kiệm <em>137–161 ms</em> ở xa APAC</span><span class="en">State at the edge saves <em>137–161 ms</em> far from APAC</span></h2>
+  <div class="s-body g-7-5">
+    <div class="card rise fig" style="--i:0;padding:14px 18px 12px;align-self:start">
+      <span class="label c"><span class="vi">Δ ghép cặp = central − edge · Worker → DO · trung vị và CI 95%</span><span class="en">Paired Δ = central − edge · Worker → DO · median and 95% CI</span></span>
+      <svg viewBox="0 0 640 262" role="img" aria-label="Paired difference central minus edge in Worker to Durable Object time: Vietnam minus 9 ms, Singapore plus 8, Japan minus 1 — all with intervals touching zero; Germany plus 137, United States plus 156, Brazil plus 161 ms">
+        <g class="grid"><line x1="193.1" y1="22" x2="193.1" y2="226"/><line x1="265" y1="22" x2="265" y2="226"/><line x1="408.8" y1="22" x2="408.8" y2="226"/><line x1="480.6" y1="22" x2="480.6" y2="226"/><line x1="552.5" y1="22" x2="552.5" y2="226"/></g>
+        <line x1="336.9" y1="18" x2="336.9" y2="226" style="stroke:var(--ink-2)" stroke-width="1.4"/>
+        <line x1="150" y1="226" x2="610" y2="226" class="axis"/>
+        <g class="mono tm" font-size="12" text-anchor="middle"><text x="193.1" y="244">−100</text><text x="265" y="244">−50</text><text x="336.9" y="244">0</text><text x="408.8" y="244">+50</text><text x="480.6" y="244">+100</text><text x="552.5" y="244">+150 ms</text></g>
+        <text x="328" y="12" text-anchor="end" font-size="11.5" class="tm">← <tspan class="vi">central nhanh hơn</tspan><tspan class="en">central faster</tspan></text>
+        <text x="346" y="12" font-size="11.5" class="tm"><tspan class="vi">edge nhanh hơn</tspan><tspan class="en">edge faster</tspan> →</text>
+        <g font-size="14" font-weight="700"><text x="0" y="44">VN</text><text x="0" y="80">SG</text><text x="0" y="116">JP</text><text x="0" y="152">DE</text><text x="0" y="188">US</text><text x="0" y="224">BR</text></g>
+        <g class="mono tm" font-size="10.5"><text x="30" y="44">HKG·SIN</text><text x="30" y="80">SIN</text><text x="30" y="116">NRT</text><text x="30" y="152">FRA·HAM·CDG</text><text x="30" y="188">ORD·LAX·IAD…</text><text x="30" y="224">GRU</text></g>
+        <g class="tip-host"><title>VN · Δ −9 ms · CI 95% [−120, 35] · edge 301 ms vs central 232 ms</title>
+          <rect x="324" y="32" width="12.9" height="16" rx="3" class="f-muted"/><line x1="164.4" y1="40" x2="387.2" y2="40" class="ci"/><line x1="164.4" y1="35" x2="164.4" y2="45" class="ci"/><line x1="387.2" y1="35" x2="387.2" y2="45" class="ci"/>
+          <text x="396" y="45" font-size="12.5" font-weight="700">−9</text></g>
+        <g class="tip-host"><title>SG · Δ +8 ms · CI 95% [0, 26] · edge 99 ms vs central 113 ms</title>
+          <rect x="336.9" y="68" width="11.5" height="16" rx="3" class="f-muted"/><line x1="336.9" y1="76" x2="374.3" y2="76" class="ci"/><line x1="374.3" y1="71" x2="374.3" y2="81" class="ci"/>
+          <text x="383" y="81" font-size="12.5" font-weight="700">+8</text></g>
+        <g class="tip-host"><title>JP · Δ −1 ms · CI 95% [−3, 2] · edge 25 ms vs central 23 ms</title>
+          <rect x="335.5" y="104" width="1.4" height="16" class="f-muted"/><line x1="332.6" y1="112" x2="339.8" y2="112" class="ci"/>
+          <text x="349" y="117" font-size="12.5" font-weight="700">−1</text></g>
+        <g class="tip-host"><title>DE · Δ +137 ms · CI 95% [133, 145] · edge 29 ms vs central 167 ms</title>
+          <path d="M336.9 140 H529.8 a4 4 0 0 1 4 4 V152 a4 4 0 0 1 -4 4 H336.9 Z" class="f-edge"/><line x1="528.1" y1="148" x2="545.3" y2="148" class="ci"/>
+          <text x="553" y="153" font-size="12.5" font-weight="700">+137</text></g>
+        <g class="tip-host"><title>US · Δ +156 ms · CI 95% [121, 177] · edge 67 ms vs central 214 ms</title>
+          <path d="M336.9 176 H557.2 a4 4 0 0 1 4 4 V188 a4 4 0 0 1 -4 4 H336.9 Z" class="f-edge"/><line x1="510.8" y1="184" x2="591.3" y2="184" class="ci"/><line x1="510.8" y1="179" x2="510.8" y2="189" class="ci"/><line x1="591.3" y1="179" x2="591.3" y2="189" class="ci"/>
+          <text x="598" y="189" font-size="12.5" font-weight="700">+156</text></g>
+        <g class="tip-host"><title>BR · Δ +161 ms · CI 95% [154, 162] · edge 142 ms vs central 302 ms</title>
+          <path d="M336.9 212 H564.3 a4 4 0 0 1 4 4 V224 a4 4 0 0 1 -4 4 H336.9 Z" class="f-edge"/><line x1="558.3" y1="220" x2="569.8" y2="220" class="ci"/>
+          <text x="577" y="225" font-size="12.5" font-weight="700">+161</text></g>
+      </svg>
+      <div class="legend" style="margin-top:4px"><span><i style="--c:var(--edge)"></i><span class="vi">edge nhanh hơn rõ (CI không chứa 0)</span><span class="en">edge clearly faster (CI excludes 0)</span></span><span><i style="--c:var(--muted)"></i><span class="vi">chưa phân định</span><span class="en">inconclusive</span></span><span>⟝⟞ CI 95%</span></div>
+    </div>
+    <div class="stack">
+      <div class="card rise" style="--i:1">
+        <span class="label c"><span class="vi">Cách đo</span><span class="en">How it was measured</span></span>
+        <ul class="ul small">
+          <li><span class="vi"><b>central</b> = DO ghim về vùng <code>apac</code>; <b>edge</b> = DO đặt gần nơi tài khoản giao dịch lần đầu.</span><span class="en"><b>central</b> = DO pinned to <code>apac</code>; <b>edge</b> = DO placed near where the account first transacts.</span><sup class="r">[7]</sup></li>
+          <li><span class="vi">Cả hai vẫn vào PoP gần probe → Δ là <b>cận dưới</b> lợi ích so với máy chủ tập trung không dùng Anycast.</span><span class="en">Both still enter the PoP nearest the probe → Δ is a <b>lower bound</b> versus a central server without Anycast.</span></li>
+          <li><span class="vi">Dùng <code>Server-Timing: do</code>, không dùng TTFB: TTFB thiên lệch vì edge luôn đo trước.</span><span class="en">Uses <code>Server-Timing: do</code>, not TTFB: TTFB is biased because edge is always measured first.</span></li>
+          <li><span class="vi">VN dùng chung một tài khoản cho 4 probe nên DO đặt gần probe đầu tiên — Edge p50 301 ms.</span><span class="en">VN shares one account across 4 probes, so the DO sits near the first probe — edge p50 301 ms.</span></li>
+        </ul>
+      </div>
+      <div class="card hl rise kpi" style="--i:2;display:grid;grid-template-columns:auto 1fr;gap:16px;align-items:center;padding:12px 16px">
+        <div class="v" style="font-size:36px">543/543</div>
+        <div class="l" style="margin:0"><span class="vi">quyết định và tập luật giống hệt giữa máy chủ Node tập trung và Worker — cùng <code>assess()</code></span><span class="en">identical decisions and rule sets between the central Node server and the Worker — same <code>assess()</code></span></div>
+      </div>
+    </div>
+  </div>
+  <p class="src">results/edge_vs_central.md §1 · results/equivalence.md · Globalping [8]</p>
+  <aside class="notes">
+    <p class="vi">RQ3: đặt trạng thái tài khoản ở đâu. Nhóm đo ghép cặp trên cùng probe ở sáu vùng, so sánh Durable Object đặt tại biên với DO ghim về APAC. Ở Đức, Mỹ, Brazil edge tiết kiệm 137 đến 161 ms với khoảng tin cậy hẹp. Ở Việt Nam, Singapore, Nhật — vốn gần APAC — chênh lệch quanh 0 và khoảng tin cậy chứa 0, nên chưa thể nói edge nhanh hơn. Đây là cận dưới vì cả hai cấu hình đều vào mạng Cloudflare. Riêng về chức năng, máy chủ Node tập trung và Worker cho quyết định giống hệt trên 543 giao dịch.</p>
+    <p class="en">RQ3: where account state should live. We measured paired on the same probe in six regions, comparing a Durable Object at the edge with one pinned to APAC. In Germany, the US and Brazil the edge saves 137 to 161 ms with tight intervals. In Vietnam, Singapore and Japan — already near APAC — the difference is around zero and the interval contains zero, so we cannot claim the edge is faster there. It is a lower bound because both setups enter Cloudflare's network. Functionally, the central Node server and the Worker give identical decisions on all 543 transfers.</p>
+  </aside>
+</section>
+
+<!-- 3.7 RQ5 FAULTS -->
+<section class="slide" data-ch="3" data-sec="3.7" id="faults">
+  <h2><span class="vi">Tiêm lỗi 30%: <em>không mất giao dịch, không trùng cảnh báo</em></span><span class="en">30% fault injection: <em>no lost transfers, no duplicate alerts</em></span></h2>
+  <div class="s-body">
+    <table class="tbl stagger">
+      <thead><tr><th style="width:27%"><span class="vi">Cấu hình tiêm lỗi</span><span class="en">Fault setting</span></th><th style="width:15%"><span class="vi">(a) D1 = HTTP 200</span><span class="en">(a) D1 = HTTP 200</span></th><th style="width:15%"><span class="vi">(b) Không trùng</span><span class="en">(b) No duplicates</span></th><th><span class="vi">(c) Hành vi chịu lỗi</span><span class="en">(c) Fault behaviour</span></th><th style="width:11%"><span class="vi">Kết quả</span><span class="en">Result</span></th></tr></thead>
+      <tbody>
+        <tr style="--i:0"><td><code>FAULT_QUEUE_SEND_RATE</code> 0,3<br><span class="tiny muted"><span class="vi">gửi Queue lỗi 30%</span><span class="en">30% queue sends fail</span></span></td><td class="mono">361/361</td><td class="mono">82/82</td><td><span class="vi"><b>119/361</b> (33,0%) chuyển sang ghi thẳng D1 — kỳ vọng ~30%</span><span class="en"><b>119/361</b> (33.0%) fell back to direct D1 writes — ~30% expected</span></td><td><span class="ok-badge">PASS</span></td></tr>
+        <tr style="--i:1"><td><code>FAULT_CONSUMER_FAIL_RATE</code> 0,3<br><span class="tiny muted"><span class="vi">consumer ném lỗi 30%</span><span class="en">consumer throws 30%</span></span></td><td class="mono">392/392</td><td class="mono">96/96</td><td><span class="vi">Queue thử lại; 100% qua Queue, không mất, không trùng</span><span class="en">The queue retries; 100% via queue, nothing lost or duplicated</span></td><td><span class="ok-badge">PASS</span></td></tr>
+        <tr style="--i:2"><td><code>FAULT_DO_FAIL_RATE</code> 0,3<br><span class="tiny muted"><span class="vi">gọi DO lỗi 30%</span><span class="en">30% DO calls fail</span></span></td><td class="mono">389/389</td><td class="mono">94/94</td><td><span class="vi"><b>109/389</b> (28,0%) <code>degraded</code> — fail-open, vẫn lưu đủ</span><span class="en"><b>109/389</b> (28.0%) <code>degraded</code> — fail-open, all still stored</span></td><td><span class="ok-badge">PASS</span></td></tr>
+        <tr style="--i:3"><td><code>DO_TIMEOUT_MS</code> 1<br><span class="tiny muted"><span class="vi">quá hạn 1 ms</span><span class="en">1 ms timeout</span></span></td><td class="mono">361/361</td><td class="mono">204/204</td><td><span class="vi">Không kích hoạt được: DO local chạy nội tiến trình &lt; 1 ms (0/361 degraded)</span><span class="en">Could not trigger: the local DO runs in-process in &lt; 1 ms (0/361 degraded)</span></td><td><span class="na-badge"><span class="vi">KHÔNG ÁP DỤNG</span><span class="en">N/A LOCALLY</span></span></td></tr>
+      </tbody>
+    </table>
+    <div class="g3 mt">
+      <div class="card tight rise" style="--i:4"><span class="label c">(a)</span><p class="small" style="margin:0"><span class="vi">Mọi giao dịch nhận HTTP 200 đều có trong bảng <code>transactions</code>.</span><span class="en">Every transfer that got HTTP 200 is in the <code>transactions</code> table.</span></p></div>
+      <div class="card tight rise" style="--i:5"><span class="label c">(b)</span><p class="small" style="margin:0"><span class="vi">Không có hai cảnh báo cùng <code>(tx_id, tier, rule)</code>.</span><span class="en">No two alerts share <code>(tx_id, tier, rule)</code>.</span></p></div>
+      <div class="card tight rise" style="--i:6;--ch:var(--warn)"><span class="label c"><span class="vi">Chưa kiểm chứng</span><span class="en">Not yet verified</span></span><p class="small" style="margin:0"><span class="vi">Nhánh quá hạn DO thật trên Cloudflare; cold start thật đo riêng ở slide 21.</span><span class="en">The real DO-timeout branch on Cloudflare; real cold start is measured on slide 21.</span></p></div>
+    </div>
+  </div>
+  <p class="src"><span class="vi">results/faults.md · chạy local <code>wrangler dev</code> để không tốn hạn mức gói Free (10 000 thao tác Queue/ngày) · mỗi cấu hình: sim mixed, 40 tài khoản, 120 s</span><span class="en">results/faults.md · run locally on <code>wrangler dev</code> to spare the Free-plan quota (10,000 queue operations/day) · each setting: sim mixed, 40 accounts, 120 s</span></p>
+  <aside class="notes">
+    <p class="vi">RQ5: khi thành phần lỗi. Ba cấu hình tiêm lỗi 30% đều đạt cả ba tiêu chí: không mất giao dịch, không trùng cảnh báo, và tỉ lệ đường dự phòng khớp tỉ lệ tiêm — khoảng một phần ba giao dịch ghi thẳng D1 khi Queue lỗi, 28% degraded khi DO lỗi. Cấu hình thời hạn 1 ms không kích hoạt được ở local vì DO chạy trong cùng tiến trình; nhánh này vẫn cần kiểm chứng trên Cloudflare thật — nhóm ghi rõ là chưa chứng minh.</p>
+    <p class="en">RQ5: when components fail. All three 30% fault settings pass all three criteria: no lost transfers, no duplicate alerts, and the fallback rate matches the injected rate — about a third written directly to D1 when the queue fails, 28% degraded when the DO fails. The 1 ms timeout could not be triggered locally because the DO runs in the same process; that branch still needs verifying on real Cloudflare — we state clearly it is not yet shown.</p>
+  </aside>
+</section>
+
+<!-- =====================================================
+     CHAPTER 4 — DEMO
+     ===================================================== -->
+<section class="slide divider" data-ch="4" id="ch4" data-toc-vi="04 — Demo" data-toc-en="04 — Demo">
+  <div class="stream"><i style="--d:0"></i><i style="--d:1.1"></i><i style="--d:2.2"></i></div>
+  <div class="big">04</div>
+  <div class="d-kicker">Demo</div>
+  <h2><span class="vi">NovaPay &amp; Radar trên Cloudflare</span><span class="en">NovaPay &amp; Radar on Cloudflare</span></h2>
+  <p class="lede"><span class="vi">Một ví điện tử mô phỏng chặn giao dịch ngay trong yêu cầu, và một bảng giám sát cho thấy cùng giao dịch đó được ba tầng phát hiện lúc nào.</span><span class="en">A mock wallet that blocks transfers inside the request, and a monitor showing when each of the three tiers detected the same transfer.</span></p>
+  <ol>
+    <li><b>4.1</b><span class="vi">Demo trực tiếp — kịch bản 5 bước</span><span class="en">Live demo — a 5-step script</span></li>
+    <li><b>4.2</b><span class="vi">Video demo 9 cảnh</span><span class="en">The 9-scene demo video</span></li>
+  </ol>
+</section>
+
+<!-- 4.1 LIVE DEMO -->
+<!-- URL demo: data-demo-url, hoặc mở slide với ?demo=http://localhost:8787 khi chạy local -->
+<section class="slide" data-ch="4" data-sec="4.1" id="demo-live" data-demo-url="https://tx-alert.buiminhhien001.workers.dev">
+  <h2><span class="vi">NovaPay &amp; Radar — <em>chạy thật trên Cloudflare</em></span><span class="en">NovaPay &amp; Radar — <em>running on Cloudflare</em></span></h2>
+  <div class="s-body g-7-5">
+    <div class="stack">
+      <div class="shot rise" style="--i:0"><img src="../site/video/poster.jpg" alt="NovaPay Radar dashboard: a blocked 20,000,000 VND transfer with its three-tier detection timeline — edge +52 ms, stream +1.0 s, batch +32.3 s" width="1920" height="1080"></div>
+      <p class="shot-cap rise" style="--i:1"><span class="vi">Radar: giao dịch 20.000.000 đ bị <b>BLOCK</b> (số tiền lạ + thiết bị lạ + mô hình ML); dòng thời gian cho thấy edge +52 ms, stream +1,0 s, batch +32,3 s. Ảnh chụp từ video demo.</span><span class="en">Radar: a 20,000,000 VND transfer is <b>BLOCKED</b> (amount spike + new device + ML); the timeline shows edge +52 ms, stream +1.0 s, batch +32.3 s. Frame from the demo video.</span></p>
+    </div>
+    <div class="stack">
+      <div class="card hl rise" style="--i:2">
+        <div style="display:grid;grid-template-columns:auto 1fr;gap:14px;align-items:center">
+          <div class="qr-box" data-path="/dashboard?demo=1" aria-label="QR code"></div>
+          <div>
+            <span class="label c" style="margin-bottom:6px"><span class="vi">Quét để xem Radar</span><span class="en">Scan to open Radar</span></span>
+            <p class="mono ink2" style="margin:0 0 10px;font-size:12px;white-space:nowrap" data-demo-text="">tx-alert.buiminhhien001.workers.dev</p>
+            <div class="cta">
+              <a class="btn primary" style="padding:8px 12px;font-size:14px" href="https://tx-alert.buiminhhien001.workers.dev/dashboard?demo=1" data-demo-href="/dashboard?demo=1" target="_blank" rel="noopener">Radar ↗</a>
+              <a class="btn" style="padding:8px 12px;font-size:14px" href="https://tx-alert.buiminhhien001.workers.dev/login" data-demo-href="/login" target="_blank" rel="noopener"><span class="vi">Ví NovaPay</span><span class="en">NovaPay wallet</span> ↗</a>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div class="card rise" style="--i:3">
+        <span class="label c"><span class="vi">Kịch bản · khoảng 3 phút</span><span class="en">Script · about 3 minutes</span></span>
+        <ol class="steps">
+          <li><div><b>An</b> <span class="vi">đăng nhập trên thiết bị quen, chuyển 200.000 đ cho Mẹ →</span><span class="en">signs in on a known device, sends 200,000 VND to Mum →</span> <span class="dec allow">ALLOW</span></div></li>
+          <li><div><span class="vi">An chuyển dồn dập: giao dịch thứ 6 trong một phút →</span><span class="en">An sends in a burst: the 6th within a minute →</span> <span class="dec flag">FLAG</span> <span class="vi">+ hỏi OTP</span><span class="en">+ OTP prompt</span></div></li>
+          <li><div><span class="vi">Kẻ gian vào tài khoản <b>Bình</b> từ thiết bị mới, chuyển 20 triệu cho người lạ →</span><span class="en">A fraudster opens <b>Bình's</b> account on a new device, sends 20M to a stranger →</span> <span class="dec block">BLOCK</span></div></li>
+          <li><div><span class="vi">Radar: cùng giao dịch được edge, stream, batch phát hiện ở ba thời điểm.</span><span class="en">Radar: the same transfer detected by edge, stream and batch at three times.</span></div></li>
+          <li><div><span class="vi">Simulator chạy <code>card_testing</code> → chỉ <code>ml_score</code> bắt được.</span><span class="en">The simulator runs <code>card_testing</code> → only <code>ml_score</code> catches it.</span></div></li>
+        </ol>
+      </div>
+    </div>
+  </div>
+  <p class="src"><span class="vi">Chạy local khi mất mạng:</span><span class="en">Offline fallback:</span> <code>npm run dev</code> <span class="vi">trong</span><span class="en">in</span> mini-project/worker <span class="vi">rồi mở slide với</span><span class="en">then open the slides with</span> ?demo=http://localhost:8787 · simulator/scenarios/demo.js</p>
+  <aside class="notes">
+    <p class="vi">Trước khi demo: mở Radar với ?demo=1 để ẩn traffic nền, mở ví NovaPay ở tab khác, chạy simulator kịch bản demo. Bước 1–3 trên ví: giao dịch bình thường được cho qua; chuyển dồn dập thì giao dịch thứ sáu bị đánh dấu và ví hỏi OTP; kẻ gian đăng nhập bằng thiết bị mới và chuyển 20 triệu thì bị chặn ngay. Bước 4 chuyển sang Radar, mở chi tiết giao dịch bị chặn để thấy ba mốc phát hiện. Bước 5: thử thẻ — chỉ mô hình bắt được.</p>
+    <p class="en">Before the demo: open Radar with ?demo=1 to hide background traffic, open the NovaPay wallet in another tab, start the simulator's demo scenario. Steps 1–3 in the wallet: a normal transfer passes; a burst gets the sixth transfer flagged with an OTP prompt; a fraudster on a new device sending 20M is blocked at once. Step 4 switches to Radar and opens the blocked transfer to show the three detection times. Step 5: card testing — only the model catches it.</p>
+  </aside>
+</section>
+
+<!-- 4.2 DEMO VIDEO -->
+<!-- Video: đặt bản cuối vào mini-project/site/video/demo.mp4 (cùng chỗ landing page dùng) -->
+<section class="slide" data-ch="4" data-sec="4.2" id="demo-video">
+  <h2><span class="vi">Video demo — <em>9 cảnh, ~3 phút</em></span><span class="en">Demo video — <em>9 scenes, ~3 minutes</em></span></h2>
+  <div class="s-body g-8-4">
+    <div class="video-box rise" style="--i:0;width:100%">
+      <video id="demo-video" controls preload="metadata" playsinline poster="../site/video/poster.jpg">
+        <source src="../site/video/demo.mp4" type="video/mp4">
+      </video>
+      <div class="ph">
+        <img class="poster" src="../site/video/poster.jpg" alt="">
+        <span class="label c" style="margin:0"><span class="vi">Video đang được hoàn thiện</span><span class="en">Video coming soon</span></span>
+        <p class="small" style="margin:0;max-width:460px"><span class="vi">Bản demo đã quay (1080p, lồng tiếng). Đặt file cuối vào</span><span class="en">The demo is recorded (1080p, narrated). Put the final file at</span> <code>site/video/demo.mp4</code> <span class="vi">— slide này và landing page sẽ tự phát.</span><span class="en">— this slide and the landing page will play it.</span></p>
+      </div>
+    </div>
+    <div class="card rise" style="--i:1">
+      <span class="label c"><span class="vi">Mốc chương — bấm để tua</span><span class="en">Chapters — click to jump</span></span>
+      <ul class="chapters" data-chapters-for="demo-video">
+        <li><button data-t="0"><span class="tc">00:00</span><span><span class="vi">Mở đầu</span><span class="en">Introduction</span></span></button></li>
+        <li><button data-t="14.1"><span class="tc">00:14</span><span><span class="vi">Kiến trúc 3 tầng</span><span class="en">Three-tier architecture</span></span></button></li>
+        <li><button data-t="33.72"><span class="tc">00:33</span><span><span class="vi">Đăng nhập &amp; giao dịch thường</span><span class="en">Sign-in &amp; a normal transfer</span></span></button></li>
+        <li><button data-t="56.48"><span class="tc">00:56</span><span><span class="vi">Giao dịch dồn dập (OTP)</span><span class="en">Burst of transfers (OTP)</span></span></button></li>
+        <li><button data-t="74.12"><span class="tc">01:14</span><span><span class="vi">Chiếm đoạt tài khoản</span><span class="en">Account takeover</span></span></button></li>
+        <li><button data-t="98.15"><span class="tc">01:38</span><span><span class="vi">Bảng giám sát 3 tầng</span><span class="en">The three-tier monitor</span></span></button></li>
+        <li><button data-t="126.06"><span class="tc">02:06</span><span><span class="vi">Mô hình ML (thử thẻ)</span><span class="en">ML model (card testing)</span></span></button></li>
+        <li><button data-t="145.3"><span class="tc">02:25</span><span><span class="vi">Kết quả thực nghiệm</span><span class="en">Experimental results</span></span></button></li>
+        <li><button data-t="180.26"><span class="tc">03:00</span><span><span class="vi">Tổng kết</span><span class="en">Wrap-up</span></span></button></li>
+      </ul>
+    </div>
+  </div>
+  <p class="src">site/video/chapters.json · video/scenes.js · <span class="vi">quay tự động bằng</span><span class="en">recorded automatically with</span> <code>node video/record.js</code></p>
+  <aside class="notes">
+    <p class="vi">Dùng video khi mạng hoặc Worker gặp sự cố. Video quay tự động từ kịch bản 9 cảnh, số liệu đọc thẳng từ results/. Bấm vào từng chương bên phải để tua tới đúng cảnh.</p>
+    <p class="en">Use the video if the network or the Worker fails. It is recorded automatically from the 9-scene script, with numbers read straight from results/. Click a chapter on the right to jump to that scene.</p>
+  </aside>
+</section>
+
+<!-- =====================================================
+     CHAPTER 5 — WHAT IS STILL OPEN?
+     ===================================================== -->
+<section class="slide divider" data-ch="5" id="ch5" data-toc-vi="05 — Còn gì chưa chắc?" data-toc-en="05 — What is still open?">
+  <div class="stream"><i style="--d:0"></i><i style="--d:1.1"></i><i style="--d:2.2"></i></div>
+  <div class="big">05</div>
+  <div class="d-kicker"><span class="vi">Câu hỏi 5</span><span class="en">Question 5</span></div>
+  <h2><span class="vi">Còn gì chưa chắc?</span><span class="en">What is still open?</span></h2>
+  <p class="lede"><span class="vi">Một kết quả nhanh và đẹp trên dữ liệu mô phỏng chưa đủ để chặn tiền của người thật.</span><span class="en">A fast, tidy result on synthetic data is not enough to block real people's money.</span></p>
+  <ol>
+    <li><b>5.1</b><span class="vi">Những gì chưa chứng minh được</span><span class="en">What we have not shown</span></li>
+    <li><b>5.2</b><span class="vi">Nối lại với các case study trong seminar</span><span class="en">Back to the seminar's case studies</span></li>
+    <li><b>5.3</b><span class="vi">Ưu tiên kiểm chứng tiếp theo</span><span class="en">What to verify next</span></li>
+  </ol>
+</section>
+
+<!-- 5.1 LIMITATIONS -->
+<section class="slide" data-ch="5" data-sec="5.1" id="limits">
+  <h2><span class="vi">Những gì <em>chưa</em> chứng minh được</span><span class="en">What we have <em>not</em> shown</span></h2>
+  <div class="s-body g2">
+    <div class="card rise" style="--i:0">
+      <span class="label c"><span class="vi">Dữ liệu &amp; mô hình</span><span class="en">Data &amp; model</span></span>
+      <ul class="ul small">
+        <li><span class="vi"><b>Dữ liệu mô phỏng:</b> hồ sơ lognormal, luồng Poisson, 4 mẫu gian lận — không phải giao dịch ngân hàng thật như các tập trong nghiên cứu.</span><span class="en"><b>Synthetic data:</b> lognormal profiles, Poisson arrivals, 4 fraud patterns — not real bank transfers like the datasets used in research.</span><sup class="r">[13][14]</sup></li>
+        <li><span class="vi"><b>Khái quát của ML:</b> tập học và tập đánh giá chung bộ sinh đã hiệu chỉnh; kết quả 5/6 vụ thử thẻ là trong điều kiện có kiểm soát.</span><span class="en"><b>ML generalisation:</b> training and evaluation share a calibrated generator; 5/6 card-testing cases is a controlled-condition result.</span></li>
+        <li><span class="vi"><b>Ngưỡng 0,2558</b> chọn trên phần “test” — cần thêm một tập độc lập để ước lượng ngoài mẫu.</span><span class="en"><b>The 0.2558 threshold</b> was chosen on the “test” split — an independent set is needed for out-of-sample estimates.</span></li>
+        <li><span class="vi"><b>Báo nhầm:</b> 74 giao dịch bình thường bị cảnh báo; chưa tách theo từng loại bẫy.</span><span class="en"><b>False alarms:</b> 74 normal transfers flagged; not yet broken down by trap type.</span></li>
+      </ul>
+    </div>
+    <div class="card rise" style="--i:1">
+      <span class="label c"><span class="vi">Phép đo &amp; môi trường</span><span class="en">Measurement &amp; environment</span></span>
+      <ul class="ul small">
+        <li><span class="vi"><b>“Central”</b> là DO ghim về APAC nhưng vẫn qua mạng Anycast → chênh lệch đo được chỉ là cận dưới.</span><span class="en"><b>“Central”</b> is a DO pinned to APAC but still behind Anycast → the measured gap is only a lower bound.</span></li>
+        <li><span class="vi"><b>Cold start</b> ~0,3 s ở giao dịch đầu chưa phản ánh trong trung vị chính.</span><span class="en"><b>Cold start</b> of ~0.3 s on the first transfer is not reflected in the headline median.</span></li>
+        <li><span class="vi"><b>Tiêm lỗi chạy local:</b> nhánh quá hạn DO thật chưa kích hoạt được.</span><span class="en"><b>Fault tests ran locally:</b> the real DO-timeout branch has not been triggered.</span></li>
+        <li><span class="vi"><b>Telegram</b> tắt trong thí nghiệm chính (tránh giới hạn ~20 tin/phút) → chưa đo độ trễ tới người nhận.</span><span class="en"><b>Telegram</b> was off in the main runs (to avoid ~20 msgs/min limits) → delivery latency is unmeasured.</span></li>
+        <li><span class="vi"><b>Kiểm chứng lại 08/12:</b> phiên cục bộ không mở được cổng (EPERM), nên luồng HTTP → Queue → D1 → cron chưa được chạy lại trong phiên đó.</span><span class="en"><b>Re-check on 8 Dec:</b> the local session could not open ports (EPERM), so HTTP → Queue → D1 → cron was not re-run there.</span></li>
+      </ul>
+    </div>
+  </div>
+  <p class="src">results/README.md §3 “Threats to validity” · <span class="vi">báo cáo, mục III.1</span><span class="en">report, section III.1</span></p>
+  <aside class="notes">
+    <p class="vi">Nhóm muốn nói rõ giới hạn trước khi bị hỏi. Về dữ liệu: toàn bộ là mô phỏng, mô hình học và được đánh giá trên cùng một bộ sinh, và ngưỡng được chọn trên phần test. Về phép đo: so sánh với máy chủ tập trung chỉ là cận dưới, cold start chưa vào trung vị chính, tiêm lỗi chạy local, Telegram chưa bật. Những điểm này không làm sai kết luận về tốc độ, nhưng chưa đủ để dùng quyết định chặn với tiền thật.</p>
+    <p class="en">We want to state the limits before anyone asks. Data: everything is synthetic, the model is trained and evaluated on one generator, and the threshold was picked on the test split. Measurement: the central comparison is a lower bound, cold start is not in the headline median, fault tests ran locally, Telegram was off. None of this changes the speed conclusion, but it is not enough to block real money.</p>
+  </aside>
+</section>
+
+<!-- 5.2 BACK TO THE SEMINAR -->
+<section class="slide" data-ch="5" data-sec="5.2" id="seminar-link">
+  <h2><span class="vi">Nối lại với seminar <em>“Từ Batch đến Real-time”</em></span><span class="en">Back to the seminar <em>“From Batch to Real-time”</em></span></h2>
+  <div class="s-body">
+    <table class="tbl sm stagger">
+      <thead><tr><th style="width:24%"><span class="vi">Case study trong seminar</span><span class="en">Seminar case study</span></th><th><span class="vi">Liên hệ với quyết định thiết kế của NovaPay</span><span class="en">What it means for NovaPay's design</span></th></tr></thead>
+      <tbody>
+        <tr style="--i:0"><td><a href="https://trungly-hcmut.github.io/New_Trend_ICT_Event_Driven_Edge/#/14" target="_blank" rel="noopener">Uber · slide 14 ↗</a></td><td><span class="vi">Định giá theo khu vực cần cung cầu đủ mới. Với NovaPay, một cảnh báo dù chính xác nhưng đến sau khi ví hoàn tất giao dịch chỉ còn giúp điều tra.</span><span class="en">Zone pricing needs fresh supply and demand. For NovaPay, an accurate alert that arrives after the transfer completes can only help investigators.</span></td></tr>
+        <tr style="--i:1"><td><a href="https://trungly-hcmut.github.io/New_Trend_ICT_Event_Driven_Edge/#/15" target="_blank" rel="noopener">Grab · slide 15 ↗</a></td><td><span class="vi">Coban cho nhiều nhóm dùng chung hạ tầng streaming. Ở quy mô đồ án, một cấu trúc sự kiện chung giúp consumer, batch và Radar cùng hiểu một giao dịch.</span><span class="en">Coban lets many teams share streaming infrastructure. At project scale, one shared event format lets the consumer, batch and Radar read a transfer the same way.</span></td></tr>
+        <tr style="--i:2"><td><a href="https://trungly-hcmut.github.io/New_Trend_ICT_Event_Driven_Edge/#/16" target="_blank" rel="noopener">Krungsri · slide 16 ↗</a></td><td><span class="vi">Ngân hàng lấy thay đổi từ hệ thống lõi để nhiều ứng dụng dùng chung luồng giao dịch — gần bài toán nhất. NovaPay dùng dữ liệu giả lập, chưa tích hợp hệ thống thanh toán.</span><span class="en">The bank streams core-system changes so many apps share one transaction feed — the closest to our problem. NovaPay uses simulated data and no payment system.</span></td></tr>
+        <tr style="--i:3"><td><a href="https://trungly-hcmut.github.io/New_Trend_ICT_Event_Driven_Edge/#/18" target="_blank" rel="noopener">Prime Video · slide 18 ↗</a></td><td><span class="vi">Gộp các bước đã giảm chi phí truyền dữ liệu trung gian. NovaPay cần đo chi phí mỗi giao dịch trước khi kết luận serverless kinh tế hơn.</span><span class="en">Merging steps cut the cost of moving intermediate data. NovaPay must measure cost per transfer before claiming serverless is cheaper.</span></td></tr>
+        <tr style="--i:4"><td><a href="https://trungly-hcmut.github.io/New_Trend_ICT_Event_Driven_Edge/#/19" target="_blank" rel="noopener">Data locality · slide 19 ↗</a></td><td><span class="vi">Code ở edge mà dữ liệu ở xa thì có thể chậm hơn. NovaPay đặt <b>trạng thái</b> cạnh code bằng Durable Object — RQ3 đo đúng điều này.</span><span class="en">Edge code with distant data can be slower. NovaPay puts <b>state</b> next to the code with a Durable Object — exactly what RQ3 measures.</span></td></tr>
+        <tr style="--i:5"><td><a href="https://trungly-hcmut.github.io/New_Trend_ICT_Event_Driven_Edge/#/23" target="_blank" rel="noopener"><span class="vi">Xu hướng · slide 23 ↗</span><span class="en">Trends · slide 23 ↗</span></a></td><td><span class="vi">Lưu trạng thái tại biên và suy luận mô hình gần nguồn sự kiện: NovaPay minh hoạ cả hai bằng lịch sử từng tài khoản và mô hình 6 đặc trưng tại edge.</span><span class="en">State at the edge and inference near the event source: NovaPay shows both with per-account history and a 6-feature model at the edge.</span></td></tr>
+      </tbody>
+    </table>
+  </div>
+  <p class="src">[16] <span class="vi">Seminar “Từ Batch đến Real-time”, nhóm Bùi Minh Hiếu · Ngô Lê Khoa · Lý Minh Trung</span><span class="en">Seminar “From Batch to Real-time”, Bùi Minh Hiếu · Ngô Lê Khoa · Lý Minh Trung</span></p>
+  <aside class="notes">
+    <p class="vi">Các case study ở seminar cho thấy vị trí xử lý phụ thuộc vào thời hạn quyết định, dữ liệu cần đọc và chi phí chuyển dữ liệu. Ba yếu tố đó cũng quyết định phần nào của NovaPay nên nằm trên đường phản hồi của ví. Mỗi dòng có link mở đúng slide trong seminar.</p>
+    <p class="en">The seminar's case studies showed that where you process depends on the decision deadline, the data you need to read and the cost of moving data. The same three factors decide which parts of NovaPay belong on the wallet's response path. Each row links to the matching seminar slide.</p>
+  </aside>
+</section>
+
+<!-- 5.3 NEXT STEPS -->
+<section class="slide" data-ch="5" data-sec="5.3" id="next">
+  <h2><span class="vi">Ưu tiên kiểm chứng <em>tiếp theo</em></span><span class="en">What to verify <em>next</em></span></h2>
+  <div class="s-body g-7-5">
+    <ol class="num-list">
+      <li class="rise" style="--i:0"><div><span class="vi"><b>Smoke test đầu-cuối qua HTTP</b> với Queue và D1 thật: xác minh một <code>txId</code> xuất hiện ở cả ba tầng.</span><span class="en"><b>End-to-end HTTP smoke test</b> with a real queue and D1: confirm one <code>txId</code> shows up in all three tiers.</span></div></li>
+      <li class="rise" style="--i:1"><div><span class="vi"><b>Báo nhầm theo từng tình huống</b> — chia tiền nhóm, đổi điện thoại, mua lớn. Khi đổi ngưỡng, báo cáo cả số giao dịch bình thường bị ảnh hưởng lẫn số vụ bắt được.</span><span class="en"><b>False alarms per situation</b> — group split, phone change, big purchase. When thresholds change, report both normal transfers affected and cases caught.</span></div></li>
+      <li class="rise" style="--i:2"><div><span class="vi"><b>Mô hình trên phân phối độc lập</b>; tách tập chọn ngưỡng khỏi tập đánh giá.</span><span class="en"><b>The model on an independent distribution</b>; separate the threshold-picking set from the evaluation set.</span></div></li>
+      <li class="rise" style="--i:3"><div><span class="vi"><b>Tài khoản mới tại các vùng phục vụ:</b> độ trễ p95 và chi phí trên mỗi giao dịch.</span><span class="en"><b>New accounts in the regions served:</b> p95 latency and cost per transfer.</span></div></li>
+      <li class="rise" style="--i:4"><div><span class="vi"><b>Nhánh quá hạn DO và độ trễ Telegram</b> trên Cloudflare thật.</span><span class="en"><b>The DO-timeout branch and Telegram latency</b> on real Cloudflare.</span></div></li>
+    </ol>
+    <div class="stack">
+      <div class="card hl rise" style="--i:5">
+        <span class="label c"><span class="vi">Nếu mở rộng</span><span class="en">If we scale up</span></span>
+        <p class="small" style="margin:0"><span class="vi">Lịch sử dài hơn hoặc mô hình nặng hơn ở edge → đo lại <b>số lần truy cập từ xa</b>, <b>độ trễ p95</b> và <b>chi phí mỗi giao dịch</b>. Lợi thế 13 ms chỉ giữ được khi trạng thái cần đọc vẫn nằm cạnh code.</span><span class="en">Longer history or a heavier model at the edge → re-measure <b>remote reads</b>, <b>p95 latency</b> and <b>cost per transfer</b>. The 13 ms advantage only holds while the state you read stays next to the code.</span></p>
+      </div>
+      <div class="card rise" style="--i:6">
+        <span class="label"><span class="vi">Tái lập bằng một lệnh</span><span class="en">Reproduce with one command</span></span>
+<pre class="code">bash scripts/reproduce.sh \
+  --target &lt;URL Worker&gt; --key &lt;ADMIN_KEY&gt;</pre>
+        <p class="tiny muted" style="margin:8px 0 0"><span class="vi">Reset → 3 seed → tính số liệu → vẽ biểu đồ.</span><span class="en">Reset → 3 seeds → metrics → charts.</span></p>
+      </div>
+    </div>
+  </div>
+  <aside class="notes">
+    <p class="vi">Năm việc nhóm sẽ làm tiếp, theo thứ tự ưu tiên. Đầu tiên là chạy lại smoke test đầu-cuối để chắc một giao dịch đi đủ ba tầng. Thứ hai, đo báo nhầm theo từng tình huống bẫy và luôn báo cáo hai phía khi đổi ngưỡng. Sau đó là kiểm tra mô hình trên dữ liệu độc lập, đo tài khoản mới ở các vùng phục vụ, và kiểm chứng nhánh quá hạn trên nền tảng thật.</p>
+    <p class="en">Five next steps, in priority order. First, re-run the end-to-end smoke test to be sure one transfer passes all three tiers. Second, measure false alarms per trap and always report both sides when thresholds change. Then test the model on independent data, measure new accounts in the regions served, and verify the timeout branch on the real platform.</p>
+  </aside>
+</section>
+
+<!-- =====================================================
+     WRAP-UP
+     ===================================================== -->
+<section class="slide" data-ch="e" data-sec="end" id="conclusion">
+  <h2><span class="vi">Kết luận: <em>tầng nào</em> cho việc gì?</span><span class="en">Conclusion: <em>which tier</em> for which job?</span></h2>
+  <div class="s-body g-7-5">
+    <table class="tbl stagger">
+      <thead><tr><th style="width:24%"><span class="vi">Tầng</span><span class="en">Tier</span></th><th><span class="vi">Phù hợp cho</span><span class="en">Best for</span></th><th style="width:20%"><span class="vi">Trung vị</span><span class="en">Median</span></th></tr></thead>
+      <tbody>
+        <tr style="--i:0"><td><span class="tier t-edge">Edge</span></td><td><span class="vi">Quyết định cần trả về ví <b>ngay</b>: chặn, hỏi OTP.</span><span class="en">Decisions the wallet needs <b>now</b>: block, ask for an OTP.</span></td><td class="mono">13 ms</td></tr>
+        <tr style="--i:1"><td><span class="tier t-stream">Stream</span></td><td><span class="vi">Cập nhật giám sát sau khi tiếp nhận: Radar, thông báo.</span><span class="en">Monitoring right after ingest: Radar, notifications.</span></td><td class="mono"><span class="vi">1,58 s</span><span class="en">1.58 s</span></td></tr>
+        <tr style="--i:2"><td><span class="tier t-batch">Batch</span></td><td><span class="vi">Đối soát lịch sử; xét lại giao dịch khi đường nóng <code>degraded</code>.</span><span class="en">Reconciling history; re-checking transfers when the hot path is <code>degraded</code>.</span></td><td class="mono"><span class="vi">3,74 phút</span><span class="en">3.74 min</span></td></tr>
+      </tbody>
+    </table>
+    <div class="col-gap" style="--ch:var(--accent)">
+      <span class="label c rise" style="--i:3;margin:0"><span class="vi">Ba điều cần nhớ</span><span class="en">Three takeaways</span></span>
+      <div class="take rise" style="--i:4"><span class="n">1</span><p><span class="vi"><b>Edge rút ngắn thời gian ra quyết định</b> ~121× so với stream, đổi lại ~14 ms mỗi giao dịch (tài khoản ấm).</span><span class="en"><b>The edge cuts time-to-decision</b> ~121× versus stream, for ~14 ms per transfer (warm accounts).</span></p></div>
+      <div class="take rise" style="--i:5"><span class="n">2</span><p><span class="vi"><b>Chất lượng không đến từ vị trí:</b> ba tầng cùng precision ~46%, recall ~58% — muốn tốt hơn phải sửa luật, mô hình, dữ liệu.</span><span class="en"><b>Quality does not come from location:</b> all tiers sit at ~46% precision, ~58% recall — improving it means better rules, model and data.</span></p></div>
+      <div class="take rise" style="--i:6"><span class="n">3</span><p><span class="vi"><b>Trước khi chặn tiền thật:</b> đo báo nhầm trên dữ liệu độc lập và độ trễ tài khoản mới tại các vùng phục vụ.</span><span class="en"><b>Before blocking real money:</b> measure false alarms on independent data and new-account latency in the regions served.</span></p></div>
+    </div>
+  </div>
+  <aside class="notes">
+    <p class="vi">Edge phù hợp cho quyết định cần trả về ví ngay. Stream cập nhật bảng giám sát sau khi tiếp nhận sự kiện, còn batch cho phép đối soát lịch sử. Ba điều cần nhớ: edge nhanh hơn rất nhiều với chi phí nhỏ; nhưng nhanh không có nghĩa là đúng — chất lượng do luật, mô hình và dữ liệu quyết định; và trước khi dùng quyết định chặn với giao dịch thật, phải đo báo nhầm trên dữ liệu độc lập.</p>
+    <p class="en">The edge fits decisions the wallet needs right away. Stream updates the monitor after ingest, and batch reconciles history. Three takeaways: the edge is far faster at a small cost; but fast is not the same as right — quality comes from rules, model and data; and before blocking real transfers, measure false alarms on independent data.</p>
+  </aside>
+</section>
+
+<!-- Q&A -->
+<section class="slide" data-ch="e" data-sec="qa" id="qa">
+  <h2><span class="vi">Câu hỏi thường gặp</span><span class="en">Frequently asked questions</span></h2>
+  <div class="s-body qa">
+    <details open class="rise" style="--i:0"><summary><span class="vi">Sao không chỉ giữ tầng edge?</span><span class="en">Why not keep only the edge tier?</span></summary>
+      <div><span class="vi">Edge chỉ thấy lịch sử gần nhất của một tài khoản trong DO. Stream và batch xét lại trên dữ liệu đã lưu, bắt lại giao dịch <code>degraded</code> khi DO lỗi, và là bản đối soát độc lập với đường nóng.</span><span class="en">The edge only sees one account's recent history in its DO. Stream and batch re-check stored data, catch transfers that went through <code>degraded</code>, and give an audit independent of the hot path.</span></div></details>
+    <details open class="rise" style="--i:1"><summary><span class="vi">Fail-open có nguy hiểm không?</span><span class="en">Isn't fail-open dangerous?</span></summary>
+      <div><span class="vi">Đó là đánh đổi: khi DO lỗi, giao dịch đi qua không có quyết định inline; stream vẫn cảnh báo sau ~1–3 s nhưng không chặn kịp. Hệ thống thật có thể fail-closed với số tiền lớn.</span><span class="en">It is a trade-off: when the DO fails, the transfer passes without an inline decision; stream still alerts within ~1–3 s but cannot block. A real system could fail closed for large amounts.</span></div></details>
+    <details open class="rise" style="--i:2"><summary><span class="vi">Vì sao precision chỉ 46%?</span><span class="en">Why is precision only 46%?</span></summary>
+      <div><span class="vi">Ngưỡng là mặc định, chưa tinh chỉnh; luật tần suất mắc bẫy chia tiền nhóm (64 báo nhầm). Khi chỉnh ngưỡng phải báo cáo cả giao dịch bình thường bị ảnh hưởng lẫn số vụ bắt được.</span><span class="en">Thresholds are defaults, not tuned; the rate rule falls for group bill splits (64 false alarms). Any tuning must report both normal transfers affected and cases caught.</span></div></details>
+    <details open class="rise" style="--i:3"><summary><span class="vi">Durable Object khác KV hay cache thế nào?</span><span class="en">How is a Durable Object different from KV or a cache?</span></summary>
+      <div><span class="vi">Mỗi ID có đúng một đối tượng xử lý tuần tự với bộ lưu trữ riêng nhất quán, nên đếm tần suất đúng dù 20 yêu cầu song song. Workers KV chỉ nhất quán cuối cùng — không hợp để đếm.</span><span class="en">Each ID maps to exactly one object that processes requests in order with its own consistent storage, so rate counts stay right under 20 parallel requests. Workers KV is only eventually consistent — wrong tool for counting.</span><sup class="r">[2][17]</sup></div></details>
+    <details open class="rise" style="--i:4"><summary><span class="vi">Có exactly-once không?</span><span class="en">Is it exactly-once?</span></summary>
+      <div><span class="vi">Không. Queue giao ít nhất một lần; nhóm đạt “hiệu quả một lần” cho cảnh báo bằng <code>UNIQUE(tx_id, tier, rule)</code> + <code>INSERT OR IGNORE</code> và bộ nhớ 50 <code>txId</code> trong DO.</span><span class="en">No. The queue is at-least-once; we get effectively-once alerts with <code>UNIQUE(tx_id, tier, rule)</code> + <code>INSERT OR IGNORE</code> and a 50-<code>txId</code> memory in the DO.</span><sup class="r">[6]</sup></div></details>
+    <details open class="rise" style="--i:5"><summary><span class="vi">Chạy hệ thống này tốn bao nhiêu?</span><span class="en">What does it cost to run?</span></summary>
+      <div><span class="vi">Toàn bộ chạy trên gói Free của Cloudflare; giới hạn đáng chú ý là 10.000 thao tác Queue mỗi ngày — vì vậy thí nghiệm lỗi chạy local. Chi phí cho 1 triệu giao dịch theo bảng giá chưa được tính.</span><span class="en">Everything runs on Cloudflare's Free plan; the notable limit is 10,000 queue operations a day — which is why fault tests ran locally. Cost per million transfers at list prices is not computed yet.</span></div></details>
+  </div>
+  <aside class="notes">
+    <p class="vi">Các câu hỏi dự kiến từ lớp và gợi ý trả lời. Bấm vào từng câu để đóng hoặc mở.</p>
+    <p class="en">Questions the class is likely to ask, with suggested answers. Click a question to collapse or expand it.</p>
+  </aside>
+</section>
+
+<!-- GLOSSARY -->
+<section class="slide" data-ch="e" data-sec="gloss" id="glossary">
+  <h2><span class="vi">Bảng thuật ngữ</span><span class="en">Glossary</span></h2>
+  <div class="s-body g2">
+    <table class="tbl sm">
+      <tbody>
+        <tr><td style="width:30%">Producer</td><td><span class="vi">Thành phần gửi sự kiện vào hàng đợi — Worker gửi sau khi nhận giao dịch từ ví.</span><span class="en">Sends events to the queue — the Worker, after receiving a transfer.</span></td></tr>
+        <tr><td>Queue</td><td><span class="vi">Hàng đợi lưu tạm sự kiện để ví nhận phản hồi trước khi khâu phía sau xong.</span><span class="en">Holds events so the wallet gets its answer before downstream work finishes.</span></td></tr>
+        <tr><td>Consumer</td><td><span class="vi">Nhận sự kiện từ hàng đợi: lưu D1, dựng lại lịch sử, chạy bộ phát hiện.</span><span class="en">Takes events from the queue: stores to D1, rebuilds history, runs detection.</span></td></tr>
+        <tr><td>Edge / inline</td><td><span class="vi">Xử lý ở biên mạng; inline là kiểm tra ngay trong yêu cầu gửi giao dịch.</span><span class="en">Processing at the network edge; inline means checking inside the transfer request.</span></td></tr>
+        <tr><td>Stream / batch</td><td><span class="vi">Stream xử lý khi hàng đợi giao lô; batch quét lại một cửa sổ theo lịch.</span><span class="en">Stream runs as the queue delivers batches; batch re-scans a window on a schedule.</span></td></tr>
+        <tr><td>Durable Object</td><td><span class="vi">Đối tượng gắn với một định danh, có bộ lưu trữ riêng — mỗi tài khoản một đối tượng.</span><span class="en">An object bound to one ID with its own storage — one per account.</span></td></tr>
+      </tbody>
+    </table>
+    <table class="tbl sm">
+      <tbody>
+        <tr><td style="width:30%">D1</td><td><span class="vi">CSDL SQL của Cloudflare: giao dịch, cảnh báo, các lần chạy batch.</span><span class="en">Cloudflare's SQL database: transfers, alerts, batch runs.</span><sup class="r">[3]</sup></td></tr>
+        <tr><td>Cron / watermark</td><td><span class="vi">Cron kích hoạt theo lịch; watermark là mốc cuối cửa sổ, lùi 10 s để chờ dữ liệu.</span><span class="en">Cron triggers on a schedule; the watermark is the window's end, 10 s back to let data arrive.</span><sup class="r">[4]</sup></td></tr>
+        <tr><td>Idempotency</td><td><span class="vi">Xử lý lặp vẫn cho cùng kết quả — gửi lại mã cũ không làm tăng bộ đếm.</span><span class="en">Repeating gives the same result — a resent ID does not bump the counter.</span></td></tr>
+        <tr><td>TTD</td><td><span class="vi">Thời gian đến khi phát hiện; theo giao dịch tính từ lúc Worker nhận, theo vụ tính từ giao dịch đầu.</span><span class="en">Time to detect; per transfer from Worker receipt, per case from the first transfer.</span></td></tr>
+        <tr><td>p50 / p95</td><td><span class="vi">Phân vị 50 và 95 — p95 = 41 ms nghĩa là ~95% quan sát ≤ 41 ms.</span><span class="en">50th and 95th percentiles — p95 = 41 ms means ~95% of observations ≤ 41 ms.</span></td></tr>
+        <tr><td>Precision / recall</td><td><span class="vi">Tỷ lệ gian lận thật trong số bị cảnh báo / tỷ lệ gian lận đã được phát hiện.</span><span class="en">Share of alerts that are real fraud / share of fraud that was detected.</span><sup class="r">[5]</sup></td></tr>
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<!-- THANKS + LINKS -->
+<section class="slide" data-ch="e" data-sec="read" id="thanks" data-toc-vi="Cảm ơn · Liên kết" data-toc-en="Thank you · Links">
+  <div class="s-body g-6-4" style="align-items:center">
+    <div>
+      <div class="label c" style="--ch:var(--accent)"><span class="vi">Cảm ơn thầy và các bạn đã lắng nghe</span><span class="en">Thank you for listening</span></div>
+      <h1 style="font-size:84px"><span class="vi">Hỏi &amp; <em style="color:var(--accent)">đáp</em></span><span class="en">Questions &amp; <em style="color:var(--accent)">answers</em></span></h1>
+      <p class="ink2" style="font-size:20px;max-width:600px;border-left:2px solid var(--accent);padding-left:16px;font-style:italic"><span class="vi">“Edge giúp quyết định kịp lúc — còn quyết định đúng hay sai vẫn do luật, mô hình và dữ liệu.”</span><span class="en">“The edge makes the decision in time — whether it is right still depends on the rules, the model and the data.”</span></p>
+      <div class="team" style="margin-top:22px">
+        <div class="member"><span class="av" style="background:var(--c1)">MH</span><b>Bùi Minh Hiếu</b></div>
+        <div class="member"><span class="av" style="background:var(--c2)">LK</span><b>Ngô Lê Khoa</b></div>
+        <div class="member"><span class="av" style="background:var(--c3)">MT</span><b>Lý Minh Trung</b></div>
+      </div>
+    </div>
+    <div class="stack">
+      <span class="label"><span class="vi">Liên kết</span><span class="en">Links</span></span>
+      <a class="card rise small" style="--i:0;text-decoration:none;color:inherit" href="https://trungly-hcmut.github.io/New_Trend_ICT_Event_Driven_Edge/mini-project/" target="_blank" rel="noopener"><span class="label c" style="--ch:var(--c1);margin-bottom:4px">Landing page</span><span class="vi">Kiến trúc, số liệu, video demo</span><span class="en">Architecture, results, demo video</span> ↗</a>
+      <a class="card rise small" style="--i:1;text-decoration:none;color:inherit" href="https://tx-alert.buiminhhien001.workers.dev/dashboard?demo=1" target="_blank" rel="noopener"><span class="label c" style="--ch:var(--c4);margin-bottom:4px">NovaPay Radar</span><span class="vi">Bảng giám sát 3 tầng trực tiếp</span><span class="en">The live three-tier monitor</span> ↗</a>
+      <a class="card rise small" style="--i:2;text-decoration:none;color:inherit" href="https://github.com/trungly-hcmut/New_Trend_ICT_Event_Driven_Edge/tree/main/mini-project" target="_blank" rel="noopener"><span class="label c" style="--ch:var(--c3);margin-bottom:4px"><span class="vi">Mã nguồn</span><span class="en">Source code</span></span>Worker · simulator · ML · eval · results ↗</a>
+      <a class="card rise small" style="--i:3;text-decoration:none;color:inherit" href="https://trungly-hcmut.github.io/New_Trend_ICT_Event_Driven_Edge/" target="_blank" rel="noopener"><span class="label c" style="--ch:var(--c2);margin-bottom:4px">Seminar</span><span class="vi">“Từ Batch đến Real-time”</span><span class="en">“From Batch to Real-time”</span> ↗</a>
+    </div>
+  </div>
+</section>
+
+<!-- REFERENCES -->
+<section class="slide" data-ch="e" data-sec="ref" id="refs" data-toc-vi="Tài liệu tham khảo" data-toc-en="References">
+  <h2><span class="vi">Tài liệu tham khảo</span><span class="en">References</span></h2>
+  <div class="s-body">
+    <ol class="refs" style="font-size:13.5px">
+      <li><b>[1]</b>Cloudflare Docs. <i>Queues — Batching, Retries and Delays.</i> <a href="https://developers.cloudflare.com/queues/configuration/batching-retries/" target="_blank" rel="noopener">developers.cloudflare.com ↗</a></li>
+      <li><b>[2]</b>Cloudflare Docs. <i>What are Durable Objects?</i> <a href="https://developers.cloudflare.com/durable-objects/concepts/what-are-durable-objects/" target="_blank" rel="noopener">developers.cloudflare.com ↗</a></li>
+      <li><b>[3]</b>Cloudflare Docs. <i>Cloudflare D1.</i> <a href="https://developers.cloudflare.com/d1/" target="_blank" rel="noopener">developers.cloudflare.com ↗</a></li>
+      <li><b>[4]</b>Cloudflare Docs. <i>Workers — Cron Triggers.</i> <a href="https://developers.cloudflare.com/workers/configuration/cron-triggers/" target="_blank" rel="noopener">developers.cloudflare.com ↗</a></li>
+      <li><b>[5]</b>scikit-learn. <i>precision_recall_fscore_support.</i> <a href="https://scikit-learn.org/stable/modules/generated/sklearn.metrics.precision_recall_fscore_support.html" target="_blank" rel="noopener">scikit-learn.org ↗</a></li>
+      <li><b>[6]</b>Cloudflare Docs. <i>Queues — Delivery guarantees.</i> <a href="https://developers.cloudflare.com/queues/reference/delivery-guarantees/" target="_blank" rel="noopener">developers.cloudflare.com ↗</a></li>
+      <li><b>[7]</b>Cloudflare Docs. <i>Durable Objects — Data location (location hints).</i> <a href="https://developers.cloudflare.com/durable-objects/reference/data-location/" target="_blank" rel="noopener">developers.cloudflare.com ↗</a></li>
+      <li><b>[8]</b>jsDelivr. <i>Globalping — global network measurement platform.</i> <a href="https://globalping.io/" target="_blank" rel="noopener">globalping.io ↗</a></li>
+      <li><b>[9]</b>W. Shi, J. Cao, Q. Zhang, Y. Li, L. Xu (2016). <i>Edge Computing: Vision and Challenges.</i> IEEE Internet of Things Journal 3(5). <a href="https://doi.org/10.1109/JIOT.2016.2579198" target="_blank" rel="noopener">doi.org ↗</a></li>
+      <li><b>[10]</b>M. Satyanarayanan (2017). <i>The Emergence of Edge Computing.</i> IEEE Computer 50(1). <a href="https://doi.org/10.1109/MC.2017.9" target="_blank" rel="noopener">doi.org ↗</a></li>
+      <li><b>[11]</b>M. Kleppmann (2017). <i>Designing Data-Intensive Applications</i>, ch. 11 Stream Processing. O'Reilly.</li>
+      <li><b>[12]</b>T. Akidau et al. (VLDB 2015). <i>The Dataflow Model.</i> <a href="https://www.vldb.org/pvldb/vol8/p1792-Akidau.pdf" target="_blank" rel="noopener">vldb.org ↗</a></li>
+      <li><b>[13]</b>E. A. Lopez-Rojas, A. Elmir, S. Axelsson (EMSS 2016). <i>PaySim: A financial mobile money simulator for fraud detection.</i></li>
+      <li><b>[14]</b>A. Dal Pozzolo et al. (2018). <i>Credit Card Fraud Detection: A Realistic Modeling and a Novel Learning Strategy.</i> IEEE TNNLS 29(8). <a href="https://doi.org/10.1109/TNNLS.2017.2736643" target="_blank" rel="noopener">doi.org ↗</a></li>
+      <li><b>[15]</b>Kai Waehner (26/10/2024). <i>Fraud Prevention in Under 60 Seconds with Apache Kafka.</i> <a href="https://www.kai-waehner.de/blog/2024/10/26/fraud-prevention-in-under-60-seconds-with-apache-kafka-how-a-bank-in-thailand-is-leading-the-charge/" target="_blank" rel="noopener">kai-waehner.de ↗</a></li>
+      <li><b>[16]</b><span class="vi">Nhóm thực hiện (2026). <i>Từ Batch đến Real-time</i> — slide seminar.</span><span class="en">The authors (2026). <i>From Batch to Real-time</i> — seminar slides.</span> <a href="https://trungly-hcmut.github.io/New_Trend_ICT_Event_Driven_Edge/" target="_blank" rel="noopener">trungly-hcmut.github.io ↗</a></li>
+      <li><b>[17]</b>Cloudflare Blog (2021). <i>Durable Objects: Easy, Fast, Correct — Choose three</i> (input/output gates). <a href="https://blog.cloudflare.com/durable-objects-easy-fast-correct-choose-three/" target="_blank" rel="noopener">blog.cloudflare.com ↗</a></li>
+    </ol>
+  </div>
+</section>
+
+</main>
+</div>
+
+<!-- chrome -->
+<button class="nav-zone l no-print" data-go="prev" aria-label="Previous slide"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button>
+<button class="nav-zone r no-print" data-go="next" aria-label="Next slide"><svg viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg></button>
+<div class="progress" id="progress"><i></i></div>
+<div class="notes-panel" id="notes-panel" aria-live="polite"></div>
+
+<div class="toolbar" id="toolbar">
+  <button class="tb tb-nav" data-go="prev" title="Previous (←)" aria-label="Previous slide"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button>
+  <span class="counter" id="counter">1 / 1</span>
+  <button class="tb tb-nav" data-go="next" title="Next (→)" aria-label="Next slide"><svg viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg></button>
+  <span class="tb-sep tb-nav"></span>
+  <div class="lang" role="group" aria-label="Language"><button data-act="lang" data-lang="vi" aria-pressed="true">VI</button><button data-act="lang" data-lang="en" aria-pressed="false">EN</button></div>
+  <button class="tb" data-act="theme" title="Light / dark (T)" aria-label="Toggle light or dark theme"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M12 3.5a8.5 8.5 0 0 0 0 17z" style="fill:currentColor"/></svg></button>
+  <button class="tb" data-act="toc" title="Contents (M)" aria-label="Contents"><svg viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h10"/></svg></button>
+  <button class="tb tb-notes" data-act="notes" title="Speaker notes (N)" aria-label="Toggle speaker notes" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M5 5h14v10H10l-4 4v-4H5z"/><path d="M9 9h6M9 12h4"/></svg></button>
+  <button class="tb tb-mode" data-act="mode" title="Scroll view / slide view" aria-label="Switch between scroll view and slide view" aria-pressed="false"><svg viewBox="0 0 24 24"><rect x="4" y="3" width="16" height="7" rx="1.5"/><rect x="4" y="14" width="16" height="7" rx="1.5"/></svg></button>
+  <a class="tb" data-pptx href="assets/pptx/NovaPay-Radar_VI.pptx" download title="PowerPoint (.pptx)" aria-label="Download PowerPoint"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="12" rx="1.5"/><path d="M12 16v4M8 20h8M9 8v5M9 8h2.5a1.75 1.75 0 0 1 0 3.5H9"/></svg></a>
+  <a class="tb" data-pdf href="assets/pdf/NovaPay-Radar_VI.pdf" download title="PDF" aria-label="Download PDF"><svg viewBox="0 0 24 24"><path d="M6 3h8l4 4v14H6z"/><path d="M14 3v4h4"/><path d="M12 10v7M9.5 14.5L12 17l2.5-2.5"/></svg></a>
+  <button class="tb tb-nav" data-act="full" title="Fullscreen (F)" aria-label="Fullscreen"><svg viewBox="0 0 24 24"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg></button>
+</div>
+
+<aside class="toc" id="toc" aria-label="Contents">
+  <header><b><span class="vi">Mục lục</span><span class="en">Contents</span></b><button class="tb" data-act="toc" aria-label="Close contents"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button></header>
+  <nav></nav>
+</aside>
+<div class="scrim" id="scrim"></div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+<script src="assets/js/demo.js"></script>
+<script src="assets/js/deck.js"></script>
+</body>
+</html>

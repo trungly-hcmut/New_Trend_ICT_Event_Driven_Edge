@@ -1,0 +1,16 @@
+{
+  "file": "NovaPay-Radar",
+  "title": {
+    "vi": "Cảnh báo giao dịch đáng ngờ tại Edge — NovaPay Radar",
+    "en": "Flagging suspicious transfers at the edge — NovaPay Radar"
+  },
+  "subject": {
+    "vi": "Mini project · Những xu hướng mới trong CNTT",
+    "en": "Mini project · New Trends in IT"
+  },
+  "author": "Bùi Minh Hiếu, Ngô Lê Khoa, Lý Minh Trung",
+  "pptxDir": "assets/pptx",
+  "pdfDir": "assets/pdf",
+  "pdf": true,
+  "background": "060A13"
+}

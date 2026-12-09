@@ -2,9 +2,10 @@
   "name": "export-pptx",
   "private": true,
   "type": "module",
-  "description": "Xuất slide HTML ra PowerPoint (.pptx) — ảnh Full HD, ghi chú thuyết trình, link và video demo nhúng sẵn",
+  "description": "Xuất slide HTML ra PowerPoint (.pptx) và PDF — ảnh Full HD, ghi chú thuyết trình, link và video demo nhúng sẵn",
   "scripts": {
-    "export": "node export.mjs"
+    "export": "node export.mjs",
+    "export:mini": "node export.mjs --deck ../../mini-project/slides"
   },
   "devDependencies": {
     "playwright-core": "^1.50.1",
