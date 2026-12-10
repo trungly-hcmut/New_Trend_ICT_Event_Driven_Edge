@@ -1,5 +1,5 @@
 {
-  "durationSec": 195,
+  "durationSec": 158.66,
   "chapters": [
     {
       "id": "01-intro",
@@ -10,50 +10,50 @@
     {
       "id": "02-arch",
       "title": "Kiến trúc 3 tầng",
-      "startSec": 14.1,
-      "timecode": "00:14"
+      "startSec": 12.04,
+      "timecode": "00:12"
     },
     {
       "id": "03-normal",
       "title": "Đăng nhập & giao dịch bình thường",
-      "startSec": 33.72,
-      "timecode": "00:33"
+      "startSec": 29.92,
+      "timecode": "00:29"
     },
     {
       "id": "04-burst",
       "title": "Giao dịch dồn dập (OTP)",
-      "startSec": 56.48,
-      "timecode": "00:56"
+      "startSec": 47.86,
+      "timecode": "00:47"
     },
     {
       "id": "05-takeover",
       "title": "Chiếm đoạt tài khoản",
-      "startSec": 74.12,
-      "timecode": "01:14"
+      "startSec": 63.34,
+      "timecode": "01:03"
     },
     {
       "id": "06-tiers",
       "title": "Bảng giám sát 3 tầng",
-      "startSec": 98.15,
-      "timecode": "01:38"
+      "startSec": 82.02,
+      "timecode": "01:22"
     },
     {
       "id": "07-ml",
       "title": "Mô hình ML (card testing)",
-      "startSec": 126.06,
-      "timecode": "02:06"
+      "startSec": 103.08,
+      "timecode": "01:43"
     },
     {
       "id": "08-results",
       "title": "Kết quả thực nghiệm",
-      "startSec": 145.3,
-      "timecode": "02:25"
+      "startSec": 117.42,
+      "timecode": "01:57"
     },
     {
       "id": "09-outro",
       "title": "Tổng kết",
-      "startSec": 180.26,
-      "timecode": "03:00"
+      "startSec": 147.38,
+      "timecode": "02:27"
     }
   ]
 }

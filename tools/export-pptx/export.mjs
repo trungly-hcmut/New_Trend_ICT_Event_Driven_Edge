@@ -209,6 +209,8 @@ async function exportPdf(browser, lang) {
   await page.evaluate(() => Promise.all(
     [...document.images].map((img) => img.complete || new Promise((r) => { img.onload = img.onerror = r; }))
   ));
+  // PDF không phát được video: tắt thanh điều khiển (kèm vòng xoay đang tải) để chỉ còn ảnh bìa
+  await page.evaluate(() => document.querySelectorAll("video").forEach((v) => { v.controls = false; v.preload = "none"; }));
   await page.waitForTimeout(300);
   const outDir = path.join(DECK_DIR, CFG.pdfDir);
   fs.mkdirSync(outDir, { recursive: true });
